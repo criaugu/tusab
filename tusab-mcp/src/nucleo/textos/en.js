@@ -254,6 +254,9 @@ export default {
   'Pasta não encontrada.': 'Folder not found.',
 
   // ── Ferramentas MCP (o que a IA e o usuário veem na conversa) ─────────────
+  'O projeto "{projeto}" não tem trechos na base (ou o nome está diferente). Projetos com conteúdo: {lista}. Busque de novo com um desses nomes, ou sem projeto para buscar em todos.':
+    'The project "{projeto}" has no excerpts in the base (or the name is different). Projects with content: {lista}. Search again with one of these names, or without a project to search all of them.',
+  'nenhum': 'none',
   'Buscar na base do Tusab': 'Search the Tusab base',
   'Listar projetos do Tusab': 'List Tusab projects',
   'Ler uma fonte do Tusab': 'Read a Tusab source',
@@ -321,6 +324,9 @@ export default {
   '{n} item(ns) de {tipo} guardado(s) no projeto {projeto}.': '{n} {tipo} item(s) saved in the project {projeto}.',
   ' Para revisar depois, use o prompt "Revisar hoje".': ' To review later, use the "Review today" prompt.',
   'Nada para revisar hoje ({hoje}) no projeto {projeto}.': 'Nothing to review today ({hoje}) in the project {projeto}.',
+  'Nada para revisar hoje ({hoje}) em nenhum projeto.': 'Nothing to review today ({hoje}) in any project.',
+  'Uma pergunta por vez. Card com nota abaixo de 3 volta para o fim desta sessão até a pessoa acertar; registre com tusab_registrar_revisao só a primeira nota de cada card.':
+    'One question at a time. A card graded below 3 goes back to the end of this session until the person gets it right; record only the first grade of each card with tusab_registrar_revisao.',
   '{n} card(s) para revisar hoje ({hoje}):': '{n} card(s) to review today ({hoje}):',
   'Pergunta': 'Question',
   'Resposta esperada': 'Expected answer',

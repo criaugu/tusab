@@ -35,6 +35,13 @@ export const TRILHAS = [
       en: { titulo: 'Research review', descricao: 'Question, screening, methods, synthesis, consensus, stress test of the conclusion and technical note.' },
       es: { titulo: 'Revisión de investigación', descricao: 'Pregunta, cribado, métodos, síntesis, consenso, prueba de la conclusión y nota técnica.' },
     } },
+  { id: 'pesquisar-na-base', icone: '🔭',
+    passos: ['pesquisa-profunda', 'consenso-minoria', 'teste-estresse', 'resposta-verificavel'],
+    textos: {
+      pt: { titulo: 'Pesquisar a fundo na minha base', descricao: 'Plano de perguntas e síntese com citação, o consenso das fontes, o teste da conclusão e a resposta final com grau de confiança.' },
+      en: { titulo: 'Research my base in depth', descricao: 'A plan of questions and a cited synthesis, the consensus of the sources, a test of the conclusion and the final answer with its confidence level.' },
+      es: { titulo: 'Investigar a fondo en mi base', descricao: 'Plan de preguntas y síntesis con citas, el consenso de las fuentes, la prueba de la conclusión y la respuesta final con su grado de confianza.' },
+    } },
   { id: 'checar-texto', icone: '🛡️',
     passos: ['inventario-afirmacoes', 'rastro-origem', 'auditar-meu-texto'],
     textos: {

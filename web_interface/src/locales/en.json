@@ -1205,6 +1205,7 @@
   "estudo.revisar_hoje_btn": "Review today ({{count}})",
   "estudo.revisar_hoje_vazio": "No cards due for review today — check back later or generate more flashcards.",
   "estudo.qualidade_nao_lembrei": "Didn't recall",
+  "estudo.volta_no_fim": "This card comes back at the end of this round until you get it right.",
   "estudo.qualidade_dificil": "Hard",
   "estudo.qualidade_facil": "Easy",
   "estudo.card_question_label": "Question",

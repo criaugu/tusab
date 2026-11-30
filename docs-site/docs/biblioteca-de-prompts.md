@@ -27,7 +27,7 @@ Uma única lista (`tusab-mcp/src/nucleo/prompts.js`) alimenta dois lugares:
 
 Quantidades padrão: 8 no quiz, 7 dias no plano de estudo, 10 na prova e nas citações, 9 nos exercícios. O valor informado fica entre 1 e 50. O tema é cortado em 200 caracteres e o nome do projeto em 120.
 
-Além deles, o atalho `abrir_tusab` ("Abrir o Tusab") abre a tela. Somados às 20 técnicas e aos 22 da terceira e da quarta leva (seções seguintes), a Biblioteca tem **63 prompts** e **5 trilhas**. O "+" do Claude não mostra todos: por padrão, os favoritos e os mais usados (ver [Favoritos, mais usados e o menu "+"](#favoritos)).
+Além deles, o atalho `abrir_tusab` ("Abrir o Tusab") abre a tela. Somados às 20 técnicas e aos 27 da terceira, da quarta e da quinta leva (seções seguintes), a Biblioteca tem **68 prompts** e **6 trilhas**. O "+" do Claude não mostra todos: por padrão, os favoritos e os mais usados (ver [Favoritos, mais usados e o menu "+"](#favoritos)).
 
 ## Técnicas com evidência (20 prompts)
 
@@ -96,6 +96,20 @@ Saiu da mesma pesquisa de referências (24/11/2026). Todos têm referência conf
 
 Em **Calendário de revisões até a prova**, a quantidade é o número de dias até a prova (até 365).
 
+## Quinta leva: pesquisa profunda, memória, exemplos e feedback (5 prompts)
+
+Em 30/11/2026, com as referências conferidas. A pesquisa profunda segue o padrão dos agentes de pesquisa (planejar, buscar, ler e sintetizar) sobre a base do usuário, com a cobertura de cada pergunta e o que a base não cobre. Os outros quatro cobrem lacunas de memorização, de exemplos, de aprender ensinando e de feedback do professor.
+
+| Prompt | O que faz | Para quê | Modelo | Base |
+|---|---|---|---|---|
+| **Pesquisa profunda na minha base** (`pesquisa-profunda`) | Um plano de perguntas, várias buscas, a síntese com citação e o que a base não cobre. | Pesquisar, Estudar, Trabalho | Mais capaz | Marchionini, G. (2006). *Exploratory search: From finding to understanding. Communications of the ACM, 49(4), 41–46.* |
+| **Cards de completar** (`cards-de-completar`) | Frases-chave das fontes com uma palavra, número ou nome apagado, para lembrar completando. | Estudar | Rápido | Slamecka, N. J.; Graf, P. (1978). *The generation effect: Delineation of a phenomenon. Journal of Experimental Psychology: Human Learning and Memory, 4(6), 592–604.* |
+| **Exemplos e não-exemplos** (`exemplos-e-nao-exemplos`) | Cada conceito com a definição, 3 exemplos concretos das fontes e 1 caso parecido que não é. | Estudar, Ensinar | Intermediário | Rawson, K. A.; Thomas, R. C.; Jacoby, L. L. (2015). *The power of examples: Illustrative examples enhance conceptual learning of declarative concepts. Educational Psychology Review, 27(3), 483–504.* |
+| **Ensine a IA** (`ensine-a-ia`) | Você explica o tema; a IA faz papel de aluno curioso e, no fim, aponta com as fontes o que ficou errado. | Estudar | Intermediário | Fiorella, L.; Mayer, R. E. (2014). *Role of expectations and explanations in learning by teaching. Contemporary Educational Psychology, 39(2), 75–85.* |
+| **Feedback ao aluno** (`feedback-ao-aluno`) | Você cola a resposta de um aluno; a IA escreve o feedback em três perguntas, com base nas fontes. | Ensinar | Intermediário | Hattie, J.; Timperley, H. (2007). *The power of feedback. Review of Educational Research, 77(1), 81–112.* |
+
+A **Auditoria do meu texto** passou a dizer, em cada frase sustentada, se o apoio vem de uma fonte só ou de duas ou mais independentes (fontes que repetem a mesma origem contam como uma).
+
 ## Trilhas: prompts em sequência {#trilhas}
 
 Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (`data/config/trilhas.json`), com o tema escolhido no começo. O resultado de cada passo fica em Materiais, como qualquer prompt. Código: `tusab-mcp/src/nucleo/trilhas.js`.
@@ -104,6 +118,7 @@ Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (
 |---|---|
 | **Aprender um tema do zero** (`trilha-aprender-do-zero`) | Pré-teste (antes de estudar) → Assistir só o essencial → Anotações Cornell → Lembrar sem olhar → Simulado com diagnóstico → revisar-hoje |
 | **Concurso e provas** (`trilha-concurso`) | Cobertura do edital ou da ementa → plano-estudo → Anotações Cornell → Simulado com diagnóstico → revisar-hoje |
+| **Pesquisar a fundo na minha base** (`trilha-pesquisar-na-base`) | Pesquisa profunda na minha base → Consenso e voz minoritária → Teste de estresse da conclusão → resposta-verificavel |
 | **Revisão de pesquisa** (`trilha-revisao-pesquisa`) | Pergunta de pesquisa (PICO) → Triagem de fontes (estilo PRISMA) → Métodos e amostra → Matriz de síntese → Consenso e voz minoritária → Teste de estresse da conclusão → nota-tecnica |
 | **Checar um texto antes de publicar** (`trilha-checar-texto`) | Inventário de afirmações → Rastro da origem → Auditoria do meu texto |
 | **Preparar uma aula** (`trilha-preparar-aula`) | Objetivos por nível (Bloom) → Aula a partir de um vídeo → Checagem rápida de fim de aula → Rubrica de avaliação |
@@ -113,12 +128,12 @@ Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (
 
 ## Favoritos, mais usados e o menu "+" {#favoritos}
 
-Com 63 prompts, o "+" do Claude ficaria longo. Por padrão ele mostra:
+Com 68 prompts, o "+" do Claude ficaria longo. Por padrão ele mostra:
 
 - os **favoritos** (a estrela de cada cartão da Biblioteca);
 - os **8 mais usados** (cada cópia na tela e cada escolha no "+" conta um uso; a cópia para IA no navegador não conta de novo);
 - enquanto não houver favorito nem uso, uma **seleção inicial** de 8 prompts (resumo, flashcards, revisar hoje, quiz, explicar de forma simples, resposta verificável, anotações Cornell e simulado com diagnóstico);
-- **sempre:** as 5 trilhas, os prompts do usuário e "Abrir o Tusab".
+- **sempre:** as 6 trilhas, os prompts do usuário e "Abrir o Tusab".
 
 Na Biblioteca, **Menu + do Claude** troca entre *favoritos e mais usados* e *todos os prompts*. A aba **Favoritos e mais usados** lista os mesmos, e o selo "no +" marca o que aparece no menu. A troca vale na hora, sem reiniciar. Favoritos e contagem ficam só neste computador, em `data/config/prompts_uso.json`.
 

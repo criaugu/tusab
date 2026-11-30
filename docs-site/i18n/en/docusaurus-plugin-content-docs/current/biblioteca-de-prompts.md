@@ -27,7 +27,7 @@ A single list (`tusab-mcp/src/nucleo/prompts.js`) feeds two places:
 
 Default quantities: 8 in the quiz, 7 days in the study plan, 10 in the exam and the quotes, 9 in the exercises. The value given is kept between 1 and 50. The topic is cut at 200 characters and the project name at 120.
 
-Besides these, the `abrir_tusab` shortcut ("Open Tusab") opens the screen. Adding the 20 techniques and the 22 prompts of the third and fourth batches (next sections), the Library has **63 prompts** and **5 trails**. Claude's "+" menu does not show them all: by default, the favorites and the most used (see [Favorites, most used and the "+" menu](#favoritos)).
+Besides these, the `abrir_tusab` shortcut ("Open Tusab") opens the screen. Adding the 20 techniques and the 27 prompts of the third, fourth and fifth batches (next sections), the Library has **68 prompts** and **6 trails**. Claude's "+" menu does not show them all: by default, the favorites and the most used (see [Favorites, most used and the "+" menu](#favoritos)).
 
 ## Evidence-based techniques (20 prompts)
 
@@ -96,6 +96,20 @@ From the same reference research (24/11/2026). All of them have a checked refere
 
 In **Review calendar up to the exam**, the quantity is the number of days until the exam (up to 365).
 
+## Fifth batch: deep research, memory, examples and feedback (5 prompts)
+
+On 30/11/2026, with the references checked. Deep research follows the pattern of research agents (plan, search, read and synthesize) over the user's base, with the coverage of each question and what the base does not cover. The other four fill gaps in memorization, examples, learning by teaching and teacher feedback.
+
+| Prompt | What it does | For | Model | Basis |
+|---|---|---|---|---|
+| **Deep research in my base** (`pesquisa-profunda`) | A plan of questions, several searches, the synthesis with citations and what the base does not cover. | Research, Study, Work | Most capable | Marchionini, G. (2006). *Exploratory search: From finding to understanding. Communications of the ACM, 49(4), 41–46.* |
+| **Fill-in-the-blank cards** (`cards-de-completar`) | Key sentences from the sources with one word, number or name removed, to remember by completing. | Study | Fast | Slamecka, N. J.; Graf, P. (1978). *The generation effect: Delineation of a phenomenon. Journal of Experimental Psychology: Human Learning and Memory, 4(6), 592–604.* |
+| **Examples and non-examples** (`exemplos-e-nao-exemplos`) | Each concept with its definition, 3 concrete examples from the sources and 1 similar case that is not it. | Study, Teach | Intermediate | Rawson, K. A.; Thomas, R. C.; Jacoby, L. L. (2015). *The power of examples: Illustrative examples enhance conceptual learning of declarative concepts. Educational Psychology Review, 27(3), 483–504.* |
+| **Teach the AI** (`ensine-a-ia`) | You explain the topic; the AI plays a curious student and, at the end, points out with the sources what was wrong. | Study | Intermediate | Fiorella, L.; Mayer, R. E. (2014). *Role of expectations and explanations in learning by teaching. Contemporary Educational Psychology, 39(2), 75–85.* |
+| **Feedback to a student** (`feedback-ao-aluno`) | You paste a student's answer; the AI writes the feedback in three questions, based on the sources. | Teach | Intermediate | Hattie, J.; Timperley, H. (2007). *The power of feedback. Review of Educational Research, 77(1), 81–112.* |
+
+**Audit my text** now says, for each supported sentence, whether the support comes from a single source or from two or more independent ones (sources that repeat the same origin count as one).
+
 ## Trails: prompts in sequence {#trilhas}
 
 A trail chains prompts from the Library and **saves the step of each project** (`data/config/trilhas.json`), with the topic chosen at the start. The result of each step goes to Materials, like any prompt. Code: `tusab-mcp/src/nucleo/trilhas.js`.
@@ -104,6 +118,7 @@ A trail chains prompts from the Library and **saves the step of each project** (
 |---|---|
 | **Learn a topic from scratch** (`trilha-aprender-do-zero`) | Pretest (before studying) → Watch only the essentials → Cornell notes → Recall without looking → Mock exam with diagnosis → revisar-hoje |
 | **Exams and public tests** (`trilha-concurso`) | Syllabus coverage → plano-estudo → Cornell notes → Mock exam with diagnosis → revisar-hoje |
+| **Research my base in depth** (`trilha-pesquisar-na-base`) | Deep research in my base → Consensus and minority voice → Stress-test the conclusion → resposta-verificavel |
 | **Research review** (`trilha-revisao-pesquisa`) | Research question (PICO) → Source screening (PRISMA style) → Methods and sample → Synthesis matrix → Consensus and minority voice → Stress-test the conclusion → nota-tecnica |
 | **Check a text before publishing** (`trilha-checar-texto`) | Claim inventory → Trace the origin → Audit my text |
 | **Prepare a class** (`trilha-preparar-aula`) | Objectives by level (Bloom) → A class from one video → Quick end-of-class check → Assessment rubric |
@@ -113,12 +128,12 @@ A trail chains prompts from the Library and **saves the step of each project** (
 
 ## Favorites, most used and the "+" menu {#favoritos}
 
-With 63 prompts, the Claude "+" menu would be long. By default it shows:
+With 68 prompts, the Claude "+" menu would be long. By default it shows:
 
 - the **favorites** (the star on each Library card);
 - the **8 most used** (each copy on the screen and each pick in the "+" menu counts as a use; the copy for a browser AI does not count again);
 - while there are no favorites or uses, an **initial selection** of 8 prompts (study summary, flashcards, review today, quiz, explain it simply, verifiable answer, Cornell notes and mock exam with diagnosis);
-- **always:** the 5 trails, the user's own prompts and "Open Tusab".
+- **always:** the 6 trails, the user's own prompts and "Open Tusab".
 
 In the Library, **Claude + menu** switches between *favorites and most used* and *all prompts*. The **Favorites and most used** tab lists the same prompts, and the "in +" badge marks what shows in the menu. The change applies right away, without restarting. Favorites and counts stay on this computer only, in `data/config/prompts_uso.json`.
 

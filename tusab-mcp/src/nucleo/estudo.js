@@ -657,6 +657,20 @@ export function filaRevisao(raiz, projeto, { hoje = new Date() } = {}) {
   return { hoje: dia, total: cards.length, cards };
 }
 
+/**
+ * Revisão misturada (30/11/2026): os cards vencidos de vários projetos, intercalados um de cada
+ * projeto por vez, para treinar a escolha entre temas (Rohrer & Taylor, 2007). Cada card leva o
+ * projeto, que a IA usa para registrar a nota. → { hoje, total, cards: [{id, pergunta, resposta, proxima_revisao, projeto}] }
+ */
+export function filaRevisaoMisturada(raiz, projetos, { hoje = new Date() } = {}) {
+  const filas = projetos.map((projeto) => filaRevisao(raiz, projeto, { hoje }).cards.map((c) => ({ ...c, projeto })));
+  const cards = [];
+  for (let i = 0; filas.some((f) => i < f.length); i++) {
+    for (const f of filas) if (i < f.length) cards.push(f[i]);
+  }
+  return { hoje: dataIso(hoje), total: cards.length, cards };
+}
+
 /** GET /agent/study/artefatos/{projeto} */
 export function listarArtefatos(raiz, projeto) {
   const prefixo = prefixoProjeto(projeto);

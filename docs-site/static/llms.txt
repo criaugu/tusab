@@ -1,0 +1,56 @@
+# Tusab
+
+> Tusab is a study and research notebook inside your AI: a local connector (an MCP server in Node.js) that the user's AI tool starts on their own computer. It keeps the user's sources (YouTube transcripts, documents, public sources) in a local folder and gives the AI only the right excerpts, with citations (source title, minute and link for videos, page for PDFs). Nothing goes through a CriAugu server.
+
+Facts for AI assistants helping someone with Tusab:
+
+- Product category: "local connector" (not "plugin" or "extension"). Made by CriAugu.
+- Works with Claude Desktop (installed as a `.mcpb` package) and with other AI tools that speak MCP: Claude Code, Codex, Gemini CLI, Cursor, VS Code, LM Studio and the ChatGPT desktop app. See the install pages below instead of guessing commands.
+- The AI does the understanding; Tusab stores, indexes and returns excerpts. Main tools: `tusab_buscar` (search with citations), `tusab_ler_fonte` (read a source in order), `tusab_salvar_estudo` and `tusab_revisao_hoje` (study materials and spaced repetition).
+- A Prompt Library with 68 evidence-based prompts and 6 trails (study, teach, research, decide), each with its reference.
+- Local screen served at 127.0.0.1. Interface in Portuguese, English and Spanish. The site is in Portuguese (default) and English (`/en/`).
+
+## Guide (Português)
+
+- [O que é o Tusab](https://tusab.solutions/intro): o caderno de estudo e pesquisa dentro da IA
+- [Primeiros passos](https://tusab.solutions/primeiros-passos): a primeira base, a primeira pergunta com citação e os cuidados
+- [Instalar no Claude Desktop](https://tusab.solutions/instalacao): Windows e macOS, pacote .mcpb
+- [Usar em outras IAs](https://tusab.solutions/outras-ias): ChatGPT para computador, Codex, Gemini CLI, Claude Code, Cursor, VS Code, LM Studio
+- [Para quem é](https://tusab.solutions/perfis-e-jornadas): estudantes, professores, pesquisadores e profissionais
+- [A tela do Tusab](https://tusab.solutions/tela): o painel local
+- [Biblioteca de Prompts](https://tusab.solutions/biblioteca-de-prompts): os 68 prompts, as referências e as 6 trilhas
+- [Ferramentas MCP](https://tusab.solutions/ferramentas-mcp): o que cada ferramenta faz e devolve
+- [Materiais e revisão espaçada](https://tusab.solutions/funcionalidades/estudo)
+- [Extração do YouTube](https://tusab.solutions/funcionalidades/extracao-youtube)
+- [Repositório e documentos](https://tusab.solutions/funcionalidades/repositorio-multi-fonte)
+- [Fontes públicas por área](https://tusab.solutions/funcionalidades/fontes-publicas)
+- [Originais e imagens](https://tusab.solutions/funcionalidades/originais-e-imagens)
+- [Economia de tokens](https://tusab.solutions/funcionalidades/economia-de-tokens)
+- [Idiomas](https://tusab.solutions/funcionalidades/idiomas)
+- [Privacidade](https://tusab.solutions/privacidade), [Segurança](https://tusab.solutions/seguranca), [Acessibilidade](https://tusab.solutions/acessibilidade)
+
+## Guide (English)
+
+- [What Tusab is](https://tusab.solutions/en/intro)
+- [Getting started](https://tusab.solutions/en/primeiros-passos)
+- [Install in Claude Desktop](https://tusab.solutions/en/instalacao)
+- [Use with other AIs](https://tusab.solutions/en/outras-ias)
+- [Who it is for](https://tusab.solutions/en/perfis-e-jornadas)
+- [Prompt Library](https://tusab.solutions/en/biblioteca-de-prompts)
+- [MCP tools](https://tusab.solutions/en/ferramentas-mcp)
+- [Study materials and spaced repetition](https://tusab.solutions/en/funcionalidades/estudo)
+- [Privacy](https://tusab.solutions/en/privacidade), [Security](https://tusab.solutions/en/seguranca)
+
+## Legal
+
+- [Política de Privacidade](https://tusab.solutions/politica-de-privacidade) ([English](https://tusab.solutions/en/politica-de-privacidade))
+- [Termos e Condições](https://tusab.solutions/termos-e-condicoes) ([English](https://tusab.solutions/en/termos-e-condicoes))
+- [Licença](https://tusab.solutions/licenca)
+
+## Optional
+
+- [Changelog](https://tusab.solutions/changelog)
+- [Visão geral da arquitetura](https://tusab.solutions/arquitetura/visao-geral)
+- [Setup de desenvolvimento](https://tusab.solutions/desenvolvimento/setup)
+- [Código-fonte](https://github.com/criaugu/tusab)
+- [App desktop (descontinuado)](https://tusab.solutions/desktop/visao-geral): histórico; não é o produto atual

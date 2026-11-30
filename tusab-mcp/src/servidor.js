@@ -14,7 +14,7 @@ import { z } from 'zod';
 import { Painel, abrirNoNavegador } from './painel.js';
 import { Coordenacao, SemPrincipal } from './coordenacao.js';
 import { pastaRepositorio } from './nucleo/caminhos.js';
-import { arquivosNovosDaSemana, filaRevisao, revisarCard, salvarArtefato } from './nucleo/estudo.js';
+import { arquivosNovosDaSemana, filaRevisao, filaRevisaoMisturada, revisarCard, salvarArtefato } from './nucleo/estudo.js';
 import { PROMPTS, exibir, idsNoMenu, montarPrompt, promptsDoUsuario, registrarUso } from './nucleo/prompts.js';
 import { TRILHAS, listarTrilhas, mudarAndamento, pedidoDaTrilha } from './nucleo/trilhas.js';
 import { aoMudarIdioma, idioma, numero, t, tn } from './nucleo/idioma.js';
@@ -22,7 +22,7 @@ import { DESCRICOES } from './nucleo/textos/ferramentas.js';
 import { estimarTokens, registrarConsulta, resumoEconomia, tokensDeCaracteres } from './nucleo/tokens.js';
 import { IMAGENS_PARA_IA, LIMITE_IMAGEM_IA, extensaoDe, originalDaFonte, semMetadados, verificarArquivo } from './nucleo/originais.js';
 import { EXTS_AUDIO, comPaginas, lerPaginasPdf } from './nucleo/documentos.js';
-import { criarProjeto, resumirProjetosYoutube } from './nucleo/gestao.js';
+import { criarProjeto, listarProjetos as projetosNoDisco, resumirProjetosYoutube } from './nucleo/gestao.js';
 import { Tusab } from './nucleo/tusab.js';
 import { blocoDeFonte, novoMarcador } from './nucleo/conteudoFonte.js';
 import { URL_CANAL, normalizarLinkAvulso } from './nucleo/ytdlp.js';
@@ -170,7 +170,16 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
         : tentouOutras
           ? t('Poucos trechos, mesmo com outras formas de dizer. A base pode ter pouco sobre isso: diga isso ao usuário em vez de completar com conhecimento geral sem avisar.')
           : t('Poucos trechos. Antes de concluir, busque de novo mandando variacoes (sinônimos, termo técnico, inglês) e trecho_esperado (como seria um trecho que responde).');
-      if (!achados.length) return texto(`${t('Nenhum trecho encontrado na base para essa consulta.')}\n${dica}`);
+      if (!achados.length) {
+        // Nome de projeto errado não pode virar "a base não tem o assunto": a IA recebe os nomes certos.
+        const nomes = projeto ? indice.listarProjetos().map((p) => p.projeto) : [];
+        if (projeto && !nomes.includes(projeto)) {
+          return texto(t('O projeto "{projeto}" não tem trechos na base (ou o nome está diferente). Projetos com conteúdo: {lista}. Busque de novo com um desses nomes, ou sem projeto para buscar em todos.', {
+            projeto, lista: nomes.length ? nomes.join(', ') : t('nenhum'),
+          }));
+        }
+        return texto(`${t('Nenhum trecho encontrado na base para essa consulta.')}\n${dica}`);
+      }
       const marcador = novoMarcador();
       const saida = achados.map((a, i) => {
         const onde = a.minuto ? `▶ ${a.minuto}` : t('texto');
@@ -191,7 +200,8 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
 
   registrar('tusab_listar_projetos', {
     title: 'Listar projetos do Tusab',
-    description: 'Lista os projetos do repositório local, com fontes, vídeos, trechos e cobertura das extrações.',
+    description: 'Lista os projetos do repositório local, com fontes, vídeos, trechos e cobertura das extrações. '
+      + 'Use para saber o nome exato do projeto que as outras ferramentas pedem.',
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async () => {
@@ -214,7 +224,7 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       'Lê o texto de uma fonte em ordem, para ver o contexto ao redor de um trecho encontrado. ' +
       'Use o fonte_id devolvido por tusab_buscar. ' + AVISO_DADOS,
     inputSchema: {
-      fonte_id: z.number().int().positive(),
+      fonte_id: z.number().int().positive().describe('O fonte_id que tusab_buscar devolve em cada trecho.'),
       a_partir_do_minuto: z.number().min(0).optional().describe('Minuto inicial (vídeos). Ex.: 12.5 = 12:30.'),
       max_trechos: z.number().int().min(1).max(60).optional().describe('Padrão 20.'),
     },
@@ -280,7 +290,7 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
     description: 'Copia um arquivo .txt ou .md deste computador para os textos do projeto e indexa. Use só quando o usuário pedir.',
     inputSchema: {
       caminho: z.string().describe('Caminho completo do arquivo .txt ou .md.'),
-      projeto: z.string().min(1),
+      projeto: z.string().min(1).describe('Projeto onde guardar (veja tusab_listar_projetos).'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async ({ caminho, projeto }) => {
@@ -358,12 +368,12 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       'Busca um tema numa fonte pública (id de tusab_fontes_publicas) e GUARDA os resultados como documentos do projeto, ' +
       'neste computador; depois eles entram em tusab_buscar. Use só quando o usuário pedir. Pode levar alguns minutos.',
     inputSchema: {
-      fonte_id: z.string().min(1),
-      consulta: z.string().min(2).max(300),
-      projeto: z.string().min(1).max(120),
+      fonte_id: z.string().min(1).describe('Id da fonte pública, como aparece em tusab_fontes_publicas.'),
+      consulta: z.string().min(2).max(300).describe('Tema da busca.'),
+      projeto: z.string().min(1).max(120).describe('Projeto onde guardar os resultados (é criado se não existir).'),
       max_resultados: z.number().int().min(1).max(50).optional().describe('Padrão 10.'),
-      data_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-      data_fim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+      data_inicio: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Data inicial, AAAA-MM-DD (só nas fontes com filtro de data).'),
+      data_fim: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Data final, AAAA-MM-DD (só nas fontes com filtro de data).'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
   }, async ({ fonte_id, consulta, projeto, max_resultados, data_inicio, data_fim }) => {
@@ -392,7 +402,7 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
   registrar('tusab_novidades_semana', {
     title: 'Novidades da semana no projeto',
     description: 'Lista os arquivos que entraram no projeto nos últimos 7 dias, para você ler (tusab_buscar/tusab_ler_fonte) e escrever o digest.',
-    inputSchema: { projeto: z.string().min(1) },
+    inputSchema: { projeto: z.string().min(1).describe('Projeto (veja tusab_listar_projetos).') },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ projeto }) => {
     const novos = arquivosNovosDaSemana(tusab.raiz, projeto);
@@ -410,7 +420,7 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       'páginas (informe "paginas", ex.: "3" ou "2-4", no máximo 10). Prefira tusab_buscar/tusab_ler_fonte, que gastam ' +
       'menos. ' + AVISO_DADOS,
     inputSchema: {
-      fonte_id: z.number().int().positive(),
+      fonte_id: z.number().int().positive().describe('O fonte_id que tusab_buscar devolve em cada trecho (só documentos).'),
       paginas: z.string().regex(/^\d{1,4}(-\d{1,4})?$/).optional().describe('Só para PDF: "3" ou "2-4".'),
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
@@ -471,11 +481,11 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       'mostre-o sempre ao usuário. Use quando o usuário pedir ou o prompt indicar.',
     inputSchema: {
       projeto: z.string().min(1).describe('Projeto existente (veja tusab_listar_projetos).'),
-      tipo: z.enum(['flashcards', 'postits', 'resumo', 'documento']),
+      tipo: z.enum(['flashcards', 'postits', 'resumo', 'documento']).describe('flashcards e postits são listas de itens; resumo e documento, um texto em Markdown.'),
       conteudo: z.union([z.string(), z.array(z.union([z.string(), z.object({ pergunta: z.string(), resposta: z.string() })]))])
         .describe('flashcards: [{pergunta, resposta}]; postits: ["..."]; resumo e documento: texto Markdown.'),
-      tema: z.string().max(200).optional(),
-      titulo: z.string().max(150).optional(),
+      tema: z.string().max(200).optional().describe('Tema do material (opcional).'),
+      titulo: z.string().max(150).optional().describe('Título que diga o que é (ex.: "Quiz — fotossíntese").'),
       fontes: z.array(z.string()).max(50).optional().describe('Títulos das fontes usadas.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
@@ -502,21 +512,39 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
   registrar('tusab_revisao_hoje', {
     title: 'Flashcards para revisar hoje',
     description:
-      'Lista os flashcards do projeto que vencem hoje (revisão espaçada). Mostre uma pergunta por vez, espere a resposta, ' +
-      'compare com a resposta do card, dê uma nota de 0 a 5 e registre com tusab_registrar_revisao.',
-    inputSchema: { projeto: z.string().min(1) },
+      'Lista os flashcards que vencem hoje (revisão espaçada), de um projeto ou, sem projeto, de todos, intercalados. '
+      + 'Mostre uma pergunta por vez, espere a resposta, compare com a resposta do card, dê uma nota de 0 a 5 e registre com '
+      + 'tusab_registrar_revisao, no projeto do card. Card com nota abaixo de 3 volta para o fim da sessão até a pessoa acertar; '
+      + 'registre só a primeira nota de cada card.',
+    inputSchema: {
+      projeto: z.string().min(1).optional()
+        .describe('Projeto (veja tusab_listar_projetos). Sem ele, junta os cards vencidos de todos os projetos, um de cada vez (treino misturado).'),
+    },
     annotations: { readOnlyHint: true, openWorldHint: false },
   }, async ({ projeto }) => {
-    const r = filaRevisao(tusab.raiz, projeto);
-    if (!r.total) return texto(t('Nada para revisar hoje ({hoje}) no projeto {projeto}.', { hoje: r.hoje, projeto }));
+    const r = projeto
+      ? filaRevisao(tusab.raiz, projeto)
+      : filaRevisaoMisturada(tusab.raiz, projetosNoDisco(tusab.raiz).projetos.map((p) => p.nome));
+    if (!r.total) {
+      return texto(projeto
+        ? t('Nada para revisar hoje ({hoje}) no projeto {projeto}.', { hoje: r.hoje, projeto })
+        : t('Nada para revisar hoje ({hoje}) em nenhum projeto.', { hoje: r.hoje }));
+    }
+    // Reaprendizagem sucessiva (Rawson, Dunlosky & Sciartelli, 2013): o card errado volta na mesma
+    // sessão até a pessoa acertar; só a primeira nota vai para o SM-2 (a repetição é treino).
     return texto(`${t('{n} card(s) para revisar hoje ({hoje}):', { n: r.total, hoje: r.hoje })}\n\n${r.cards.map((c, i) =>
-      `[${i + 1}] card_id ${c.id}\n${t('Pergunta')}: ${c.pergunta}\n${t('Resposta esperada')}: ${c.resposta}`).join('\n\n')}`);
+      `[${i + 1}] card_id ${c.id}${c.projeto ? ` · ${t('projeto {projeto}', { projeto: c.projeto })}` : ''}\n${t('Pergunta')}: ${c.pergunta}\n${t('Resposta esperada')}: ${c.resposta}`).join('\n\n')}\n\n`
+      + t('Uma pergunta por vez. Card com nota abaixo de 3 volta para o fim desta sessão até a pessoa acertar; registre com tusab_registrar_revisao só a primeira nota de cada card.'));
   });
 
   registrar('tusab_registrar_revisao', {
     title: 'Registrar revisão de flashcard',
     description: 'Registra a nota (0 a 5) de um flashcard revisado e devolve a próxima data de revisão.',
-    inputSchema: { projeto: z.string().min(1), card_id: z.string().min(1).max(32), qualidade: z.number().int().min(0).max(5) },
+    inputSchema: {
+      projeto: z.string().min(1).describe('O projeto do card, como tusab_revisao_hoje mostrou.'),
+      card_id: z.string().min(1).max(32).describe('O card_id que tusab_revisao_hoje devolve.'),
+      qualidade: z.number().int().min(0).max(5).describe('0 = não lembrou; 3 = lembrou com esforço; 5 = lembrou na hora (escala do SM-2).'),
+    },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async ({ projeto, card_id, qualidade }) => {
     try {
@@ -534,10 +562,10 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       + 'acao ver: as trilhas e o passo de cada uma. concluir: marca o passo atual como feito (só com o OK do usuário) e devolve o pedido do próximo. '
       + 'voltar: volta um passo. reiniciar: começa do zero (tema novo opcional).',
     inputSchema: {
-      projeto: z.string().min(1).max(120),
-      acao: z.enum(['ver', 'concluir', 'voltar', 'reiniciar']),
-      trilha: z.enum(TRILHAS.map((x) => x.id)).optional(),
-      tema: z.string().max(200).optional(),
+      projeto: z.string().min(1).max(120).describe('Projeto (veja tusab_listar_projetos); cada projeto tem o seu andamento.'),
+      acao: z.enum(['ver', 'concluir', 'voltar', 'reiniciar']).describe('ver, concluir, voltar ou reiniciar (ver a descrição da ferramenta).'),
+      trilha: z.enum(TRILHAS.map((x) => x.id)).optional().describe('Id da trilha (acao ver mostra todas). Obrigatório fora de ver.'),
+      tema: z.string().max(200).optional().describe('Tema, guardado ao começar ou reiniciar a trilha.'),
     },
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   }, async ({ projeto, acao, trilha, tema }) => {

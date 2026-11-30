@@ -254,6 +254,9 @@ export default {
   'Pasta não encontrada.': 'Carpeta no encontrada.',
 
   // ── Herramientas MCP ──────────────────────────────────────────────────────
+  'O projeto "{projeto}" não tem trechos na base (ou o nome está diferente). Projetos com conteúdo: {lista}. Busque de novo com um desses nomes, ou sem projeto para buscar em todos.':
+    'El proyecto "{projeto}" no tiene fragmentos en la base (o el nombre es distinto). Proyectos con contenido: {lista}. Busca de nuevo con uno de esos nombres, o sin proyecto para buscar en todos.',
+  'nenhum': 'ninguno',
   'Buscar na base do Tusab': 'Buscar en la base de Tusab',
   'Listar projetos do Tusab': 'Listar proyectos de Tusab',
   'Ler uma fonte do Tusab': 'Leer una fuente de Tusab',
@@ -321,6 +324,9 @@ export default {
   '{n} item(ns) de {tipo} guardado(s) no projeto {projeto}.': '{n} elemento(s) de {tipo} guardado(s) en el proyecto {projeto}.',
   ' Para revisar depois, use o prompt "Revisar hoje".': ' Para repasar después, usa el prompt "Repasar hoy".',
   'Nada para revisar hoje ({hoje}) no projeto {projeto}.': 'Nada para repasar hoy ({hoje}) en el proyecto {projeto}.',
+  'Nada para revisar hoje ({hoje}) em nenhum projeto.': 'Nada para repasar hoy ({hoje}) en ningún proyecto.',
+  'Uma pergunta por vez. Card com nota abaixo de 3 volta para o fim desta sessão até a pessoa acertar; registre com tusab_registrar_revisao só a primeira nota de cada card.':
+    'Una pregunta por vez. El flashcard con nota menor que 3 vuelve al final de esta sesión hasta que la persona acierte; registra con tusab_registrar_revisao solo la primera nota de cada uno.',
   '{n} card(s) para revisar hoje ({hoje}):': '{n} tarjeta(s) para repasar hoy ({hoje}):',
   'Pergunta': 'Pregunta',
   'Resposta esperada': 'Respuesta esperada',
