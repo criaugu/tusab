@@ -27,7 +27,7 @@ Uma única lista (`tusab-mcp/src/nucleo/prompts.js`) alimenta dois lugares:
 
 Quantidades padrão: 8 no quiz, 7 dias no plano de estudo, 10 na prova e nas citações, 9 nos exercícios. O valor informado fica entre 1 e 50. O tema é cortado em 200 caracteres e o nome do projeto em 120.
 
-Além deles, o atalho `abrir_tusab` ("Abrir o Tusab") abre a tela. Somados às 20 técnicas e aos 27 da terceira, da quarta e da quinta leva (seções seguintes), a Biblioteca tem **68 prompts** e **6 trilhas**. O "+" do Claude não mostra todos: por padrão, os favoritos e os mais usados (ver [Favoritos, mais usados e o menu "+"](#favoritos)).
+Além deles, o atalho `abrir_tusab` ("Abrir o Tusab") abre a tela. Somados às 20 técnicas e aos 46 da terceira à sexta leva (seções seguintes), a Biblioteca tem **87 prompts** e **6 trilhas**. O "+" do Claude não mostra todos: por padrão, os favoritos e os mais usados (ver [Favoritos, mais usados e o menu "+"](#favoritos)).
 
 ## Técnicas com evidência (20 prompts)
 
@@ -110,6 +110,32 @@ Em 30/11/2026, com as referências conferidas. A pesquisa profunda segue o padr�
 
 A **Auditoria do meu texto** passou a dizer, em cada frase sustentada, se o apoio vem de uma fonte só ou de duas ou mais independentes (fontes que repetem a mesma origem contam como uma).
 
+## Sexta leva: os pedidos que nasceram na extensão de navegador (19 prompts)
+
+Em 01/12/2026. Estes pedidos foram escritos em 27/11 para o Tusab-Nav (a extensão de navegador, ainda em teste) e agora ficam no núcleo, a fonte única dos dois canais, em português, inglês e espanhol. Referências conferidas (artigos no Crossref; a cartilha do Enem na página do INEP). Cinco são de áreas específicas: exatas, saúde, direito, história e programação. O caso clínico, a questão jurídica e a correção de redação dizem no próprio texto que são apoio ao estudo, não decisão clínica, parecer jurídico nem nota oficial.
+
+| Prompt | O que faz | Para quê | Modelo | Base |
+|---|---|---|---|---|
+| **Texto + esquema** (`texto-e-esquema`) | A explicação vem junto com um diagrama que mostra as mesmas relações. | Estudar, Ensinar | Intermediário | Mayer, R. E. (2009). *Multimedia Learning (2. ed.). Cambridge University Press*. |
+| **Analogia que ensina** (`analogias`) | Uma analogia com o dia a dia e onde ela deixa de valer. | Estudar, Ensinar | Intermediário | Gentner, D. (1983). *Structure-mapping: A theoretical framework for analogy. Cognitive Science, 7(2), 155–170*. |
+| **Ache o erro** (`ache-o-erro`) | Explicações com erros plantados para você encontrar e corrigir. | Estudar, Ensinar | Intermediário | Metcalfe, J. (2017). *Learning from errors. Annual Review of Psychology, 68, 465–489*. |
+| **Questões com alternativas que ensinam** (`questoes-com-distratores`) | Múltipla escolha em que cada alternativa errada revela um equívoco típico. | Ensinar | Intermediário | Haladyna, T. M.; Downing, S. M.; Rodriguez, M. C. (2002). *A review of multiple-choice item-writing guidelines for classroom assessment. Applied Measurement in Education, 15(3), 309–333*. |
+| **Aula para todos (DUA)** (`aula-dua`) | Plano de aula com várias formas de apresentar, participar e mostrar o que aprendeu. | Ensinar | Intermediário | CAST (2018). *Universal Design for Learning Guidelines, version 2.2. Wakefield, MA: CAST*. |
+| **Aula a partir de um problema** (`aprendizagem-por-problema`) | Um problema real, perguntas-guia e o que os alunos devem descobrir. | Ensinar | Intermediário | Hmelo-Silver, C. E. (2004). *Problem-based learning: What and how do students learn? Educational Psychology Review, 16(3), 235–266*. |
+| **Estratégia de busca** (`estrategia-de-busca`) | Conceitos, sinônimos e frases de busca (E, OU) para bases de dados. | Pesquisar | Intermediário | Lefebvre, C. et al. (2023). *Searching for and selecting studies. In: Higgins, J. P. T. et al. (eds.), Cochrane Handbook for Systematic Reviews of Interventions, version 6.4, cap. 4*. |
+| **Avaliação crítica de um estudo** (`avaliacao-critica`) | O estudo é válido, quais os resultados e eles servem para mim? | Pesquisar, Trabalho | Mais capaz | Critical Appraisal Skills Programme (CASP) (2018). *CASP Checklists. Oxford: CASP UK*. |
+| **Leitura de artigo em três passadas** (`leitura-tres-passadas`) | Visão geral, conteúdo e crítica, em camadas. | Pesquisar, Estudar | Intermediário | Keshav, S. (2007). *How to read a paper. ACM SIGCOMM Computer Communication Review, 37(3), 83–84*. |
+| **Mapa do argumento** (`mapa-de-argumento`) | Tese, dados, justificativa, ressalvas e contra-argumentos. | Pesquisar, Estudar, Trabalho | Mais capaz | Toulmin, S. E. (1958). *The Uses of Argument. Cambridge University Press*. |
+| **Checar a fonte por fora** (`leitura-lateral`) | Quem publicou, com que interesse e o que outras fontes dizem. | Pesquisar, Estudar, Trabalho | Intermediário | Wineburg, S.; McGrew, S. (2019). *Lateral reading and the nature of expertise: Reading less and learning more when evaluating digital information. Teachers College Record, 121(11), 1–40*. |
+| **Exercício guiado (exatas)** (`exercicio-guiado-exatas`) | A resolução vai sumindo aos poucos e você completa cada vez mais. | Estudar, Ensinar | Intermediário | Renkl, A.; Atkinson, R. K.; Maier, U. H.; Staley, R. (2002). *From example study to problem solving: Smooth transitions help learning. The Journal of Experimental Education, 70(4), 293–315*. |
+| **Caso clínico comentado** (`caso-clinico`) | Um caso em etapas: história, exames, hipóteses e conduta. Só para estudo. | Estudar, Ensinar | Mais capaz | Thistlethwaite, J. E. et al. (2012). *The effectiveness of case-based learning in health professional education. A BEME systematic review: BEME Guide No. 23. Medical Teacher, 34(6), e421–e444*. |
+| **Questão jurídica em 4 passos** (`irac-juridico`) | Questão, regra, aplicação e conclusão (o método IRAC do ensino jurídico). | Estudar, Trabalho | Mais capaz | Método IRAC (questão, regra, aplicação, conclusão), tradição do ensino jurídico; sem referência única. |
+| **Ler como historiador** (`fonte-historica`) | Autoria, contexto, leitura atenta e comparação com outras fontes. | Estudar, Ensinar, Pesquisar | Intermediário | Wineburg, S. S. (1991). *Historical problem solving: A study of the cognitive processes used in the evaluation of documentary and pictorial evidence. Journal of Educational Psychology, 83(1), 73–87*. |
+| **Correção de redação por competências** (`redacao-enem`) | Sua redação avaliada nas 5 competências do Enem. Nota estimada, não oficial. | Estudar, Ensinar | Mais capaz | INEP (2024). *A redação no Enem 2024: cartilha do participante. Brasília: Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira*. |
+| **Rastrear o código** (`rastrear-codigo`) | Você prevê o que o código faz, linha a linha, antes de ver a resposta. | Estudar, Ensinar | Intermediário | Lister, R. et al. (2004). *A multi-national study of reading and tracing skills in novice programmers. ACM SIGCSE Bulletin, 36(4), 119–150*. |
+| **Questões no estilo da banca** (`questoes-estilo-banca`) | Treino com questões no formato da prova que você vai fazer. | Estudar | Intermediário | Roediger, H. L.; Karpicke, J. D. (2006). *Test-enhanced learning: Taking memory tests improves long-term retention. Psychological Science, 17(3), 249–255*. |
+| **Vocabulário em contexto (idiomas)** (`vocabulario-em-contexto`) | Palavras das fontes em outro idioma, com a frase de exemplo e o uso. | Estudar, Ensinar | Rápido | Nation, I. S. P. (2001). *Learning Vocabulary in Another Language. Cambridge University Press*. |
+
 ## Trilhas: prompts em sequência {#trilhas}
 
 Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (`data/config/trilhas.json`), com o tema escolhido no começo. O resultado de cada passo fica em Materiais, como qualquer prompt. Código: `tusab-mcp/src/nucleo/trilhas.js`.
@@ -128,7 +154,7 @@ Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (
 
 ## Favoritos, mais usados e o menu "+" {#favoritos}
 
-Com 68 prompts, o "+" do Claude ficaria longo. Por padrão ele mostra:
+Com 87 prompts, o "+" do Claude ficaria longo. Por padrão ele mostra:
 
 - os **favoritos** (a estrela de cada cartão da Biblioteca);
 - os **8 mais usados** (cada cópia na tela e cada escolha no "+" conta um uso; a cópia para IA no navegador não conta de novo);

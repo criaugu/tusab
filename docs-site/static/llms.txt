@@ -7,7 +7,7 @@ Facts for AI assistants helping someone with Tusab:
 - Product category: "local connector" (not "plugin" or "extension"). Made by CriAugu.
 - Works with Claude Desktop (installed as a `.mcpb` package) and with other AI tools that speak MCP: Claude Code, Codex, Gemini CLI, Cursor, VS Code, LM Studio and the ChatGPT desktop app. See the install pages below instead of guessing commands.
 - The AI does the understanding; Tusab stores, indexes and returns excerpts. Main tools: `tusab_buscar` (search with citations), `tusab_ler_fonte` (read a source in order), `tusab_salvar_estudo` and `tusab_revisao_hoje` (study materials and spaced repetition).
-- A Prompt Library with 68 evidence-based prompts and 6 trails (study, teach, research, decide), each with its reference.
+- A Prompt Library with 87 evidence-based prompts and 6 trails (study, teach, research, decide), each with its reference.
 - Local screen served at 127.0.0.1. Interface in Portuguese, English and Spanish. The site is in Portuguese (default) and English (`/en/`).
 
 ## Guide (Português)
@@ -18,7 +18,7 @@ Facts for AI assistants helping someone with Tusab:
 - [Usar em outras IAs](https://tusab.solutions/outras-ias): ChatGPT para computador, Codex, Gemini CLI, Claude Code, Cursor, VS Code, LM Studio
 - [Para quem é](https://tusab.solutions/perfis-e-jornadas): estudantes, professores, pesquisadores e profissionais
 - [A tela do Tusab](https://tusab.solutions/tela): o painel local
-- [Biblioteca de Prompts](https://tusab.solutions/biblioteca-de-prompts): os 68 prompts, as referências e as 6 trilhas
+- [Biblioteca de Prompts](https://tusab.solutions/biblioteca-de-prompts): os 87 prompts, as referências e as 6 trilhas
 - [Ferramentas MCP](https://tusab.solutions/ferramentas-mcp): o que cada ferramenta faz e devolve
 - [Materiais e revisão espaçada](https://tusab.solutions/funcionalidades/estudo)
 - [Extração do YouTube](https://tusab.solutions/funcionalidades/extracao-youtube)

@@ -27,7 +27,7 @@ A single list (`tusab-mcp/src/nucleo/prompts.js`) feeds two places:
 
 Default quantities: 8 in the quiz, 7 days in the study plan, 10 in the exam and the quotes, 9 in the exercises. The value given is kept between 1 and 50. The topic is cut at 200 characters and the project name at 120.
 
-Besides these, the `abrir_tusab` shortcut ("Open Tusab") opens the screen. Adding the 20 techniques and the 27 prompts of the third, fourth and fifth batches (next sections), the Library has **68 prompts** and **6 trails**. Claude's "+" menu does not show them all: by default, the favorites and the most used (see [Favorites, most used and the "+" menu](#favoritos)).
+Besides these, the `abrir_tusab` shortcut ("Open Tusab") opens the screen. Adding the 20 techniques and the 46 prompts of the third to sixth batches (next sections), the Library has **87 prompts** and **6 trails**. Claude's "+" menu does not show them all: by default, the favorites and the most used (see [Favorites, most used and the "+" menu](#favoritos)).
 
 ## Evidence-based techniques (20 prompts)
 
@@ -110,6 +110,32 @@ On 30/11/2026, with the references checked. Deep research follows the pattern of
 
 **Audit my text** now says, for each supported sentence, whether the support comes from a single source or from two or more independent ones (sources that repeat the same origin count as one).
 
+## Sixth batch: the prompts born in the browser extension (19 prompts)
+
+On 01/12/2026. These prompts were written on 27/11 for Tusab-Nav (the browser extension, still in testing) and now live in the core, the single source for both channels, in Portuguese, English and Spanish. References checked (articles on Crossref; the Enem booklet on the INEP site). Five are for specific areas: maths and science, health, law, history and programming. The clinical case, the legal question and the essay marking say in their own text that they are a study aid, not a clinical decision, legal advice or an official score.
+
+| Prompt | What it does | For | Model | Basis |
+|---|---|---|---|---|
+| **Text + diagram** (`texto-e-esquema`) | The explanation comes with a diagram that shows the same relationships. | Study, Teach | Intermediate | Mayer, R. E. (2009). *Multimedia Learning (2. ed.). Cambridge University Press*. |
+| **An analogy that teaches** (`analogias`) | An everyday analogy and where it stops working. | Study, Teach | Intermediate | Gentner, D. (1983). *Structure-mapping: A theoretical framework for analogy. Cognitive Science, 7(2), 155–170*. |
+| **Find the error** (`ache-o-erro`) | Explanations with planted errors for you to find and fix. | Study, Teach | Intermediate | Metcalfe, J. (2017). *Learning from errors. Annual Review of Psychology, 68, 465–489*. |
+| **Questions whose options teach** (`questoes-com-distratores`) | Multiple choice in which each wrong option reveals a typical misconception. | Teach | Intermediate | Haladyna, T. M.; Downing, S. M.; Rodriguez, M. C. (2002). *A review of multiple-choice item-writing guidelines for classroom assessment. Applied Measurement in Education, 15(3), 309–333*. |
+| **A lesson for everyone (UDL)** (`aula-dua`) | A lesson plan with several ways to present, take part and show what was learned. | Teach | Intermediate | CAST (2018). *Universal Design for Learning Guidelines, version 2.2. Wakefield, MA: CAST*. |
+| **A lesson that starts from a problem** (`aprendizagem-por-problema`) | A real problem, guiding questions and what students should find out. | Teach | Intermediate | Hmelo-Silver, C. E. (2004). *Problem-based learning: What and how do students learn? Educational Psychology Review, 16(3), 235–266*. |
+| **Search strategy** (`estrategia-de-busca`) | Concepts, synonyms and search strings (AND, OR) for databases. | Research | Intermediate | Lefebvre, C. et al. (2023). *Searching for and selecting studies. In: Higgins, J. P. T. et al. (eds.), Cochrane Handbook for Systematic Reviews of Interventions, version 6.4, cap. 4*. |
+| **Critical appraisal of a study** (`avaliacao-critica`) | Is the study valid, what are the results and do they apply to me? | Research, Work | Most capable | Critical Appraisal Skills Programme (CASP) (2018). *CASP Checklists. Oxford: CASP UK*. |
+| **Reading a paper in three passes** (`leitura-tres-passadas`) | Overview, content and critique, in layers. | Research, Study | Intermediate | Keshav, S. (2007). *How to read a paper. ACM SIGCOMM Computer Communication Review, 37(3), 83–84*. |
+| **Argument map** (`mapa-de-argumento`) | Claim, data, warrant, qualifiers and counter-arguments. | Research, Study, Work | Most capable | Toulmin, S. E. (1958). *The Uses of Argument. Cambridge University Press*. |
+| **Check the source from outside** (`leitura-lateral`) | Who published it, with what interest, and what other sources say. | Research, Study, Work | Intermediate | Wineburg, S.; McGrew, S. (2019). *Lateral reading and the nature of expertise: Reading less and learning more when evaluating digital information. Teachers College Record, 121(11), 1–40*. |
+| **Guided exercise (maths and science)** (`exercicio-guiado-exatas`) | The worked solution fades little by little and you complete more each time. | Study, Teach | Intermediate | Renkl, A.; Atkinson, R. K.; Maier, U. H.; Staley, R. (2002). *From example study to problem solving: Smooth transitions help learning. The Journal of Experimental Education, 70(4), 293–315*. |
+| **Commented clinical case** (`caso-clinico`) | A case in stages: history, exams, hypotheses and management. For study only. | Study, Teach | Most capable | Thistlethwaite, J. E. et al. (2012). *The effectiveness of case-based learning in health professional education. A BEME systematic review: BEME Guide No. 23. Medical Teacher, 34(6), e421–e444*. |
+| **A legal question in 4 steps** (`irac-juridico`) | Issue, rule, application and conclusion (the IRAC method of legal education). | Study, Work | Most capable | IRAC method (issue, rule, application, conclusion), a tradition of legal education; no single reference. |
+| **Read like a historian** (`fonte-historica`) | Sourcing, context, close reading and comparison with other sources. | Study, Teach, Research | Intermediate | Wineburg, S. S. (1991). *Historical problem solving: A study of the cognitive processes used in the evaluation of documentary and pictorial evidence. Journal of Educational Psychology, 83(1), 73–87*. |
+| **Essay marking by competencies (Enem)** (`redacao-enem`) | Your essay assessed on the 5 competencies of Brazil's Enem exam. Estimated score, not official. | Study, Teach | Most capable | INEP (2024). *A redação no Enem 2024: cartilha do participante. Brasília: Instituto Nacional de Estudos e Pesquisas Educacionais Anísio Teixeira*. |
+| **Trace the code** (`rastrear-codigo`) | You predict what the code does, line by line, before seeing the answer. | Study, Teach | Intermediate | Lister, R. et al. (2004). *A multi-national study of reading and tracing skills in novice programmers. ACM SIGCSE Bulletin, 36(4), 119–150*. |
+| **Questions in the exam board's style** (`questoes-estilo-banca`) | Practice with questions in the format of the exam you are going to take. | Study | Intermediate | Roediger, H. L.; Karpicke, J. D. (2006). *Test-enhanced learning: Taking memory tests improves long-term retention. Psychological Science, 17(3), 249–255*. |
+| **Vocabulary in context (languages)** (`vocabulario-em-contexto`) | Words from the sources in another language, with the example sentence and the usage. | Study, Teach | Fast | Nation, I. S. P. (2001). *Learning Vocabulary in Another Language. Cambridge University Press*. |
+
 ## Trails: prompts in sequence {#trilhas}
 
 A trail chains prompts from the Library and **saves the step of each project** (`data/config/trilhas.json`), with the topic chosen at the start. The result of each step goes to Materials, like any prompt. Code: `tusab-mcp/src/nucleo/trilhas.js`.
@@ -128,7 +154,7 @@ A trail chains prompts from the Library and **saves the step of each project** (
 
 ## Favorites, most used and the "+" menu {#favoritos}
 
-With 68 prompts, the Claude "+" menu would be long. By default it shows:
+With 87 prompts, the Claude "+" menu would be long. By default it shows:
 
 - the **favorites** (the star on each Library card);
 - the **8 most used** (each copy on the screen and each pick in the "+" menu counts as a use; the copy for a browser AI does not count again);
