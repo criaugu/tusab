@@ -14,8 +14,8 @@ export const DESCRICOES = {
     es: `Busca por relevancia en la base de conocimiento local del usuario (transcripciones de YouTube y textos). Devuelve fragmentos con el título de la fuente, el minuto y el enlace para citar. La búsqueda es por palabras: envía también variacoes (2 a 4 formas de decir lo mismo) y, en preguntas abiertas, trecho_esperado (cómo sería un fragmento que responde) para encontrar el fragmento que usa otras palabras. ${DADOS_ES}`,
   },
   tusab_listar_projetos: {
-    en: 'Lists the projects in the local repository, with sources, videos, excerpts and extraction coverage. Use it to get the exact project name the other tools ask for.',
-    es: 'Lista los proyectos del repositorio local, con fuentes, videos, fragmentos y cobertura de las extracciones. Úsala para saber el nombre exacto del proyecto que piden las otras herramientas.',
+    en: 'Lists the projects in the local repository, with sources, videos, excerpts, source languages and extraction coverage. Use it to get the exact project name the other tools ask for.',
+    es: 'Lista los proyectos del repositorio local, con fuentes, videos, fragmentos, idiomas de las fuentes y cobertura de las extracciones. Úsala para saber el nombre exacto del proyecto que piden las otras herramientas.',
   },
   tusab_ler_fonte: {
     en: `Reads the text of a source in order, to see the context around an excerpt. Use the fonte_id returned by tusab_buscar. ${DADOS_EN}`,
@@ -30,8 +30,12 @@ export const DESCRICOES = {
     es: 'Descarga en este ordenador las transcripciones de un canal (@nombre), lista o video de YouTube, las guarda en la carpeta del proyecto y las indexa — el mismo motor de la pantalla de Tusab. Corre en segundo plano; si ya hay una extracción, entra en la cola. Síguela con tusab_status. Úsala solo cuando el usuario lo pida.',
   },
   tusab_adicionar_arquivo: {
-    en: 'Copies a .txt or .md file from this computer into the project texts and indexes it. Use only when the user asks.',
-    es: 'Copia un archivo .txt o .md de este ordenador a los textos del proyecto y lo indexa. Úsala solo cuando el usuario lo pida.',
+    en: 'Copies a file from this computer into the project and indexes it: .txt and .md (up to 5 MB) and also PDF, Word, Excel, CSV, images and audio (the same types and limit as the Tusab screen). Use only when the user asks.',
+    es: 'Copia un archivo de este ordenador al proyecto y lo indexa: .txt y .md (hasta 5 MB) y también PDF, Word, Excel, CSV, imágenes y audio (los mismos tipos y límite de la pantalla de Tusab). Úsala solo cuando el usuario lo pida.',
+  },
+  tusab_adicionar_pagina: {
+    en: 'Downloads the text of a public web page (article, documentation, news) into the project and indexes it, keeping the source link for citation. Respects robots.txt; does not read pages that require login nor addresses on this computer or the internal network. Use only when the user asks, with the link they gave.',
+    es: 'Descarga el texto de una página pública de internet (artículo, documentación, noticia) al proyecto y lo indexa, guardando el enlace de origen para la cita. Respeta el robots.txt; no lee páginas que exigen inicio de sesión ni direcciones de este ordenador o de la red interna. Úsala solo cuando el usuario lo pida, con el enlace que dio.',
   },
   tusab_status: {
     en: 'Shows where the repository is, the running extraction, the queue and the latest engine messages.',

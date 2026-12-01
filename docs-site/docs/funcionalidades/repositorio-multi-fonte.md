@@ -17,7 +17,7 @@ O Repositório guarda o conteúdo organizado por **projeto**, não por canal: um
 | Documentos (PDF, Word, Excel…) | Repositório → enviar arquivo | — |
 | Arquivo `.txt`/`.md` | Repositório | `tusab_adicionar_arquivo` (até 5 MB) |
 | Texto colado | Repositório | — |
-| Página web (URL) | Repositório | — |
+| Página web (URL) | Repositório | `tusab_adicionar_pagina` (só páginas públicas da internet) |
 | Fontes públicas | Aba Extração → Base pública | `tusab_buscar_fonte_publica` |
 
 ## Formatos aceitos

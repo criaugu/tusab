@@ -17,7 +17,7 @@ The Repository stores content organized by **project**, not by channel: a YouTub
 | Documents (PDF, Word, Excel…) | Repository → upload file | — |
 | `.txt`/`.md` file | Repository | `tusab_adicionar_arquivo` (up to 5 MB) |
 | Pasted text | Repository | — |
-| Web page (URL) | Repository | — |
+| Web page (URL) | Repository | `tusab_adicionar_pagina` (public internet pages only) |
 | Public sources | Extraction tab → Public source | `tusab_buscar_fonte_publica` |
 
 ## Accepted formats

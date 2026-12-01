@@ -14,6 +14,8 @@ import { criarServidor } from '../src/servidor.js';
 import { Painel } from '../src/painel.js';
 import { PROMPTS, montarPrompt } from '../src/nucleo/prompts.js';
 import { TRILHAS, pedidoDaTrilha } from '../src/nucleo/trilhas.js';
+import { enderecoInterno } from '../src/nucleo/documentos.js';
+import { idiomaDoTexto } from '../src/nucleo/idiomaTexto.js';
 
 async function conectar() {
   const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'tusab-ia-'));
@@ -125,4 +127,59 @@ test('revisão: sem projeto, cards de todos os projetos intercalados; o card err
   } finally {
     await fechar();
   }
+});
+
+test('base vazia: a IA recebe o caminho para começar, não "nada encontrado"', async () => {
+  const { cliente, fechar } = await conectar();
+  try {
+    const vazia = texto(await cliente.callTool({ name: 'tusab_buscar', arguments: { consulta: 'fotossíntese' } }));
+    assert.match(vazia, /ainda está vazia/);
+    for (const f of ['tusab_adicionar_youtube', 'tusab_adicionar_arquivo', 'tusab_adicionar_pagina', 'tusab_abrir_painel']) assert.ok(vazia.includes(f), f);
+    assert.doesNotMatch(vazia, /Nenhum trecho encontrado/);
+  } finally { await fechar(); }
+});
+
+test('idiomas: o trecho em outro idioma vem marcado e a busca sem resultado diz em que idiomas a base está', async () => {
+  const ingles = 'The mitochondria is the powerhouse of the cell and it is responsible for most of the energy that the cell needs, which is why we have so many of them in the muscles.';
+  assert.equal(idiomaDoTexto(ingles), 'en');
+  assert.equal(idiomaDoTexto('A fotossíntese transforma a luz do sol em energia química que as plantas usam para crescer, e isso também explica por que as folhas são verdes.'), 'pt');
+  assert.equal(idiomaDoTexto('La fotosíntesis es el proceso por el cual las plantas usan la luz del sol para producir su alimento, y eso también explica el color de las hojas.'), 'es');
+  assert.equal(idiomaDoTexto('여러분 안녕하세요, 제 이름은 강병권입니다 현재 소프트웨어 엔지니어링 분야를 이끌고 있습니다 오늘은 디자인 및 소프트웨어 개발 생산성을 혁신적으로 향상시킬 수 있는 새로운 협업 도구를 소개합니다'), 'ko');
+  assert.equal(idiomaDoTexto('ok'), '');
+  const { tusab, cliente, fechar } = await conectar();
+  try {
+    tusab.salvarTexto({ titulo: 'Cell energy', conteudo: ingles, projeto: 'Biologia' });
+    tusab.sincronizar();
+    const achou = texto(await cliente.callTool({ name: 'tusab_buscar', arguments: { consulta: 'mitochondria' } }));
+    assert.match(achou, /projeto Biologia · idioma en · fonte_id/);
+    const nada = texto(await cliente.callTool({ name: 'tusab_buscar', arguments: { consulta: 'usina de energia da célula' } }));
+    assert.match(nada, /outros idiomas \(en\)/);
+    const projetos = texto(await cliente.callTool({ name: 'tusab_listar_projetos', arguments: {} }));
+    assert.match(projetos, /Biologia: .*idiomas: en/);
+  } finally { await fechar(); }
+});
+
+test('adicionar pela IA: página só da internet (nada de rede interna) e arquivo com tipo conferido', async () => {
+  for (const ip of ['127.0.0.1', '10.0.0.5', '172.16.3.4', '192.168.1.10', '169.254.169.254', '100.64.0.1', '0.0.0.0', '::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1']) {
+    assert.equal(enderecoInterno(ip), true, ip);
+  }
+  for (const ip of ['8.8.8.8', '172.32.0.1', '200.160.2.3', '2606:4700::1111']) assert.equal(enderecoInterno(ip), false, ip);
+  const { raiz, cliente, fechar } = await conectar();
+  try {
+    for (const url of ['http://127.0.0.1:8765/api/status', 'http://localhost/x', 'http://192.168.0.1/', 'http://[::1]/']) {
+      const r = await cliente.callTool({ name: 'tusab_adicionar_pagina', arguments: { url, projeto: 'Biologia' } });
+      assert.equal(r.isError, true, url);
+      assert.match(texto(r), /só entram páginas da internet/, url);
+    }
+    const ftp = await cliente.callTool({ name: 'tusab_adicionar_pagina', arguments: { url: 'file:///etc/passwd', projeto: 'Biologia' } });
+    assert.equal(ftp.isError, true);
+    // arquivo que diz ser PDF mas não é: recusado pela assinatura, como na tela
+    const falso = path.join(raiz, 'falso.pdf');
+    fs.writeFileSync(falso, 'isto não é um PDF');
+    const r = await cliente.callTool({ name: 'tusab_adicionar_arquivo', arguments: { caminho: falso, projeto: 'Biologia' } });
+    assert.equal(r.isError, true);
+    const exe = path.join(raiz, 'programa.exe');
+    fs.writeFileSync(exe, 'MZ');
+    assert.equal((await cliente.callTool({ name: 'tusab_adicionar_arquivo', arguments: { caminho: exe, projeto: 'Biologia' } })).isError, true);
+  } finally { await fechar(); }
 });

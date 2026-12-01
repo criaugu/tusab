@@ -398,6 +398,18 @@ export class Indice {
       .map((r) => ({ ...r, arquivo: 'tusab.sqlite', indexed_at: quando, embeddings_disponivel: false }));
   }
 
+  /** Um trecho do meio de cada fonte (até `limite` fontes por projeto): amostra para saber os idiomas da base. */
+  amostraPorProjeto(limite = 40) {
+    this.atualizarSeMudou();
+    return this.db.selectObjects(`
+      SELECT projeto, texto FROM (
+        SELECT f.projeto AS projeto, t.texto AS texto,
+               ROW_NUMBER() OVER (PARTITION BY f.projeto ORDER BY f.id DESC) AS n
+          FROM fontes f JOIN trechos t ON t.fonte_id = f.id
+         WHERE t.ordem = (SELECT MIN(ordem) + (MAX(ordem) - MIN(ordem)) / 2 FROM trechos WHERE fonte_id = f.id)
+      ) WHERE n <= ?`, [limite]);
+  }
+
   /** Tamanho (caracteres) do texto inteiro das fontes — base da medição de tokens. */
   caracteresDasFontes(ids) {
     const lista = [...new Set(ids)].filter(Number.isInteger);
