@@ -4,7 +4,7 @@ import { readFileSync } from 'fs'
 import { resolve } from 'path'
 
 // Versão única do Tusab: a do package.json da extensão (tusab-mcp/).
-const extensaoPkg = JSON.parse(readFileSync(resolve(__dirname, '../tusab-mcp/package.json'), 'utf-8'))
+const extensaoPkg = JSON.parse(readFileSync(resolve(import.meta.dirname, '../tusab-mcp/package.json'), 'utf-8'))
 
 // Modo extensão (vite build --mode extensao): a interface é servida pelo plugin
 // MCP do Tusab, sem nada carregado de fora (CSP 'self'). Remove as fontes do
@@ -23,9 +23,9 @@ function modoExtensao() {
             build: { sourcemap: false },
             resolve: {
               alias: {
-                '@microsoft/clarity': resolve(__dirname, 'src/services/clarity-vazio.js'),
+                '@microsoft/clarity': resolve(import.meta.dirname, 'src/services/clarity-vazio.js'),
                 // Layout opcional da Mermaid (EPL-2.0/GPL-3.0): fora do pacote. Ver elk-vazio.js.
-                'elkjs/lib/elk.bundled.js': resolve(__dirname, 'src/services/elk-vazio.js'),
+                'elkjs/lib/elk.bundled.js': resolve(import.meta.dirname, 'src/services/elk-vazio.js'),
               },
             },
           }
