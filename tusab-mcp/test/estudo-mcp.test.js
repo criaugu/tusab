@@ -54,6 +54,16 @@ test('Estudo pela IA: grava flashcards, revisa no chat e a tela enxerga', async 
     assert.match(anki.headers.get('content-disposition'), /attachment; filename="tusab_Bio_flashcards\.csv"/);
     assert.match(await anki.text(), /mitocôndria/);
 
+    // Projeto com acento: o nome do arquivo vai em filename* (UTF-8), não cru no cabeçalho.
+    fs.mkdirSync(path.join(raiz, 'data', 'neural', 'Ação', 'texts'), { recursive: true });
+    const salvo = await cliente.callTool({ name: 'tusab_salvar_estudo', arguments: {
+      projeto: 'Ação', tipo: 'flashcards', conteudo: [{ pergunta: 'P?', resposta: 'R.' }],
+    } });
+    assert.notEqual(salvo.isError, true);
+    const ankiAcento = await api(`/export/flashcards/${encodeURIComponent('Ação')}`);
+    assert.equal(ankiAcento.status, 200);
+    assert.match(ankiAcento.headers.get('content-disposition'), /filename\*=UTF-8''tusab_A%C3%A7%C3%A3o_flashcards\.csv/);
+
     const pedido = await (await api('/agent/study', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ projeto_nome: 'Bio', tipo: 'flashcards', tema: 'célula' }),

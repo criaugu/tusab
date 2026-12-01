@@ -21,8 +21,8 @@ import {
   revisarCard, ttsIndisponivel,
 } from './nucleo/estudo.js';
 import {
-  exportarBase, exportarBaseCompartilhavel, exportarRelatorioPdf, exportarTabelaVideos, importarBaseCompartilhavel,
-  statusSomenteLeitura,
+  disposicao, exportarBase, exportarBaseCompartilhavel, exportarRelatorioPdf, exportarTabelaVideos,
+  importarBaseCompartilhavel, statusSomenteLeitura,
 } from './nucleo/exportar.js';
 import { ErroValidacao as ErroValidacaoFontes } from './fontes/servico.js';
 import { alternarFavorito, definirMenu, excluirPromptUsuario, listarPrompts, montarPrompt, montarPromptComTrechos, registrarUso, renomearPasta, salvarPromptUsuario } from './nucleo/prompts.js';
@@ -114,7 +114,8 @@ async function rotaEstudo(tusab, metodo, caminho, json) {
         status: 200,
         corpo: r.download.conteudo,
         tipo: r.download.tipo,
-        cabecalhos: { 'Content-Disposition': `attachment; filename="${r.download.nome}"` },
+        // Nome fora do ASCII ia cru no cabeçalho (acento virava lixo no download; letra fora do Latin-1, erro 500).
+        cabecalhos: { 'Content-Disposition': disposicao(r.download.nome, true) },
       };
     }
     if ((m = caminho.match(/^\/agent\/study\/([^/]+)$/))) return ok(lerEstudo(raiz, dec(m[1])));
