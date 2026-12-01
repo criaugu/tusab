@@ -12,12 +12,15 @@
 //
 // O arquivo é criado com abertura exclusiva ('wx'): só um processo ganha a eleição. A chave ali
 // é a mesma da tela, muda a cada sessão e só vale para 127.0.0.1; o arquivo fica na pasta do
-// próprio usuário, que já guarda a base inteira.
+// próprio usuário, que já guarda a base inteira, e é gravado só para o dono ler (0600; no Windows
+// vale a permissão da pasta do usuário).
 
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { escreverAtomico } from './nucleo/caminhos.js';
+
+const SO_DONO = 0o600; // o arquivo guarda a chave da tela: outro usuário do computador não lê
 
 const ESPERA_PORTA_MS = 60_000; // o principal pode levar um tempo abrindo um índice grande
 const PRAZO_CHAMADA_MS = 180_000; // extrair um PDF grande ou ler um original pode demorar
@@ -96,7 +99,7 @@ export class Coordenacao {
     fs.mkdirSync(path.dirname(this.arquivo), { recursive: true });
     for (let tentativa = 0; tentativa < 5; tentativa++) {
       try {
-        fs.writeFileSync(this.arquivo, JSON.stringify(this._registro()), { flag: 'wx' });
+        fs.writeFileSync(this.arquivo, JSON.stringify(this._registro()), { flag: 'wx', mode: SO_DONO });
         this.papel = 'principal';
         this.principal = null;
         this.pararVigia();
@@ -119,7 +122,7 @@ export class Coordenacao {
   /** Principal: grava a porta e a chave da tela, para os mensageiros acharem. */
   publicar({ porta, chave }) {
     const atual = this._ler();
-    escreverAtomico(this.arquivo, JSON.stringify(this._registro({ desde: atual?.desde, porta, chave })));
+    escreverAtomico(this.arquivo, JSON.stringify(this._registro({ desde: atual?.desde, porta, chave })), { mode: SO_DONO });
   }
 
   /** Principal saindo: libera a base para um mensageiro assumir. */

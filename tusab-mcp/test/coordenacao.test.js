@@ -22,6 +22,9 @@ test('eleição: o primeiro vira principal, o segundo vira mensageiro do primeir
   assert.equal(await a.eleger(), true);
   assert.equal(await b.eleger(), false);
   assert.equal(b.principal.id, a.id);
+  // O arquivo guarda a chave da tela: só o dono lê (no Windows o modo não se aplica).
+  a.publicar({ porta: 1, chave: 'k' });
+  if (process.platform !== 'win32') assert.equal(fs.statSync(arquivoPrincipal(raiz)).mode & 0o777, 0o600);
   // O principal sai: o próximo assume.
   a.sair();
   assert.equal(fs.existsSync(arquivoPrincipal(raiz)), false);

@@ -73,10 +73,11 @@ export function dentroDe(base, alvo) {
   return a.startsWith(b);
 }
 
-export function escreverAtomico(destino, dados) {
+/** `opcoes` vai para o writeFileSync (ex.: { mode: 0o600 } para arquivo que só o dono lê). */
+export function escreverAtomico(destino, dados, opcoes) {
   fs.mkdirSync(path.dirname(destino), { recursive: true });
   const tmp = `${destino}.${process.pid}.${Date.now()}.tmp`;
-  fs.writeFileSync(tmp, dados);
+  fs.writeFileSync(tmp, dados, opcoes);
   for (let tentativa = 0; ; tentativa++) {
     try {
       fs.renameSync(tmp, destino);
