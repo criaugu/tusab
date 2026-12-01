@@ -272,7 +272,7 @@ export const importarBaseCompartilhavel = (arquivo) => {
 
 /** Opens a local folder in Windows Explorer */
 export const openFolder = (name, prefixo = '') =>
-  axios.get(`${API_BASE}/open-folder?name=${name}${prefixo ? `&prefixo=${prefixo}` : ''}`);
+  axios.get(`${API_BASE}/open-folder`, { params: prefixo ? { name, prefixo } : { name } });
 
 // ─── Modo Estudo ──────────────────────────────────────────────────────────────
 
