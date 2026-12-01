@@ -34,7 +34,7 @@ Painel de controle da extração: logo, input de URL com wrapper de foco (borda 
 Todo modal DEVE passar por ele: `createPortal(modal, document.body)` · backdrop `bg-black/75` (customizável) · `role="dialog"` + `aria-modal` + focus trap + restauração de foco · `aria-hidden` no `#root` com contador (`openCount`) · props: `zIndex` (obrigatória ao empilhar sobre landing), `skipAriaHidden`, `disableBackdrop`, `disableEscape`, `label`.
 Corpo canônico: `bg-[#0C1122] border-white/15` (dark) / `bg-white border-slate-200` (light), `rounded-2xl shadow-2xl`, `max-height: min(90vh, ...)` com scroll interno.
 
-### 2.2 Inventário dos modais (14) 📋
+### 2.2 Inventário dos modais (13) 📋
 
 | Modal | Arquivo | Padrão específico |
 |-------|---------|-------------------|
@@ -44,7 +44,6 @@ Corpo canônico: `bg-[#0C1122] border-white/15` (dark) / `bg-white border-slate-
 | QueueManagerModal | modals/ | Lista reordenável da fila |
 | CancelQueueModal | modals/ | Confirmação destrutiva (padrão danger) |
 | ResetModal | modals/ | Confirmação destrutiva com digitação de confirmação |
-| ProHintModal / ProSnackbar | modals/, shared/ | Upsell Pro |
 | UpdateSuccessModal | modals/ | Pós-update com versão + link de novidades |
 | AlterarPerfilModal | shared/ | Troca de perfil |
 | AprofundarModal | shared/ | Sumarização LLM com progresso em tempo real |
