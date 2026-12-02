@@ -557,7 +557,7 @@ export function salvarArtefato(raiz, projeto, { tipo, conteudo, ...opcoes } = {}
   return { error: true, message: t('Tipo inválido. Use: {v}.', { v: TIPOS_ARTEFATO.join(', ') }) };
 }
 
-// ── Leitura e uso (rotas /agent/study/*) ─────────────────────────────────────
+// ── Leitura e uso (rotas /agent/study/…)─────────────────────────────────────
 
 /** GET /agent/study/{projeto} */
 export function lerEstudo(raiz, projeto) {

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Servidor local da extensão: entrega a interface do Tusab desktop (build em
-// modo extensão, pasta interface/) e responde às mesmas rotas do motor em /api/*.
+// modo extensão, pasta interface/) e responde às mesmas rotas do motor em /api/….
 //
 // Por que assim: Firefox e Safari não deixam um site da internet gravar numa
 // pasta do computador. Aqui o navegador só mostra a tela; quem grava a pasta,
