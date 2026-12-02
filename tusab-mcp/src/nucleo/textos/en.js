@@ -186,7 +186,7 @@ export default {
 
   // ── Índice ────────────────────────────────────────────────────────────────
   'Não foi possível abrir {caminhoBanco} (código SQLite {rc}).': 'Could not open {caminhoBanco} (SQLite code {rc}).',
-  'Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o plugin.': 'This index was created by a newer version of Tusab (schema {versao}). Update the plugin.',
+  'Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o Tusab.': 'This index was created by a newer version of Tusab (schema {versao}). Update Tusab.',
   'O índice está ocupado por outra ferramenta. Tente de novo em instantes.': 'The index is busy with another tool. Try again in a moment.',
 
   // ── Motor de extração ─────────────────────────────────────────────────────
@@ -297,7 +297,7 @@ export default {
   'Arquivo maior que 5 MB.': 'File larger than 5 MB.',
   '"{titulo}" adicionado no projeto {projeto}. Arquivo: {arquivo}': '"{titulo}" added to the project {projeto}. File: {arquivo}',
   'Repositório: {raiz}': 'Repository: {raiz}',
-  'Plugin Tusab {versao}': 'Tusab plugin {versao}',
+  'Tusab {versao}': 'Tusab {versao}',
   'Painel do Tusab: {url}': 'Tusab panel: {url}',
   'Funciona só neste computador e enquanto esta ferramenta de IA estiver aberta. O link leva uma chave desta sessão: não compartilhe.': 'It only works on this computer and while this AI tool is open. The link carries a key for this session: do not share it.',
   'filtro de data': 'date filter',

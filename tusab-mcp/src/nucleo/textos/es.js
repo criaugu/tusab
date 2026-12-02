@@ -187,7 +187,7 @@ export default {
 
   // ── Índice ────────────────────────────────────────────────────────────────
   'Não foi possível abrir {caminhoBanco} (código SQLite {rc}).': 'No se pudo abrir {caminhoBanco} (código SQLite {rc}).',
-  'Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o plugin.': 'Este índice lo creó una versión más nueva de Tusab (esquema {versao}). Actualiza el plugin.',
+  'Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o Tusab.': 'Este índice lo creó una versión más nueva de Tusab (esquema {versao}). Actualiza Tusab.',
   'O índice está ocupado por outra ferramenta. Tente de novo em instantes.': 'El índice está ocupado por otra herramienta. Inténtalo de nuevo en unos instantes.',
 
   // ── Motor de extracción ───────────────────────────────────────────────────
@@ -297,7 +297,7 @@ export default {
   'Arquivo maior que 5 MB.': 'Archivo de más de 5 MB.',
   '"{titulo}" adicionado no projeto {projeto}. Arquivo: {arquivo}': '"{titulo}" añadido al proyecto {projeto}. Archivo: {arquivo}',
   'Repositório: {raiz}': 'Repositorio: {raiz}',
-  'Plugin Tusab {versao}': 'Plugin Tusab {versao}',
+  'Tusab {versao}': 'Tusab {versao}',
   'Painel do Tusab: {url}': 'Panel de Tusab: {url}',
   'Funciona só neste computador e enquanto esta ferramenta de IA estiver aberta. O link leva uma chave desta sessão: não compartilhe.': 'Solo funciona en este ordenador y mientras esta herramienta de IA esté abierta. El enlace lleva una clave de esta sesión: no lo compartas.',
   'filtro de data': 'filtro de fecha',
