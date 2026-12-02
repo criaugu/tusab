@@ -131,3 +131,22 @@ test('repositório público: instruções de IA, segredos e certificados não es
     `Arquivos que não podem estar no repositório público.${lista(achados)}` +
     'Como corrigir: "git rm --cached <arquivo>" e inclua o caminho no .gitignore. Se for segredo, troque o segredo: o histórico do Git guarda a versão antiga.');
 });
+
+// ── 5. O Tusab sempre se identifica nas fontes públicas ─────────────────────────
+// Até 02/12/2026, TCU, Câmara (discursos) e IBGE recebiam um User-Agent de navegador para passar pelo
+// bloqueio dos sites. Isso é se passar por outra coisa para contornar uma barreira técnica, e os três
+// aceitam o Tusab identificado. O cabeçalho de navegador foi apagado; esta conferência impede a volta.
+
+test('regra 5: nenhuma fonte pública se passa por navegador', () => {
+  const achados = [];
+  for (const arquivo of arquivosJs(SRC)) {
+    const texto = fs.readFileSync(arquivo, 'utf8');
+    for (const m of texto.matchAll(/Mozilla\/\d|AppleWebKit\/|Chrome\/\d+\.\d|Safari\/\d/g)) {
+      achados.push(`src/${rel(arquivo)}:${linhaDe(texto, m.index)}  (${m[0]})`);
+    }
+  }
+  assert.equal(achados.length, 0,
+    `User-Agent de navegador no código.${lista(achados)}` +
+    'Como corrigir: use HEADERS_TUSABBOT ou deixe o padrão de obter() (USER_AGENT_PADRAO, em src/fontes/_base.js). ' +
+    'Se a fonte recusar os dois, tire a fonte do registro e relate ao Augusto: não contorne o bloqueio.');
+});

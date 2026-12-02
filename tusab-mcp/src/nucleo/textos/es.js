@@ -5,6 +5,7 @@ import { mesmo } from './nomes.js';
 export default {
   ...mesmo(),
   'Link': 'Enlace',
+  'Licença': 'Licencia',
 
   // ── Panel y API ───────────────────────────────────────────────────────────
   'Termo de busca muito longo': 'Término de búsqueda demasiado largo',

@@ -428,7 +428,7 @@ export function montarPromptComTrechos(id, { projeto = '', tema = '', quantidade
     if (total + corpo.length > LIMITE_TOTAL_TRECHOS && blocos.length) break;
     total += corpo.length;
     const titulo = tr.titulo_trecho || tr.titulo;
-    const onde = [titulo, tr.minuto ? `▶ ${tr.minuto}` : '', tr.link || ''].filter(Boolean).join(' — ');
+    const onde = [titulo, tr.minuto ? `▶ ${tr.minuto}` : '', tr.link || '', tr.licenca || ''].filter(Boolean).join(' — ');
     blocos.push(`[${i + 1}] ${onde}\n${blocoDeFonte(corpo, marcador, titulo, lng)}`);
   }
   const inicio = `${pedido} ${regras}`
