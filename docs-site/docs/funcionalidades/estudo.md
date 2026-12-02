@@ -13,8 +13,9 @@ Quem gera flashcards, post-its, resumos, quizzes e mapas mentais é **a IA do us
 
 1. O usuário escolhe um prompt de estudo (por exemplo, **Flashcards** ou **Resumo de estudo**) no "+" do Claude ou copia da Biblioteca de Prompts.
 2. A IA busca na base (`tusab_buscar`), gera o material citando as fontes e o guarda com `tusab_salvar_estudo`.
-3. Em outra conversa, o prompt **Revisar hoje** faz a IA chamar `tusab_revisao_hoje`, mostrar uma pergunta por vez, comparar a resposta do usuário com a do card, dar uma nota de 0 a 5 e registrar com `tusab_registrar_revisao`, que devolve a próxima data.
-4. O material guardado aparece na aba **Materiais** da tela, por projeto (a lista atualiza a cada 10 s e quando a janela volta ao foco). Cada item abre numa janela: flashcards com virar carta e avaliação da revisão espaçada, resumo e documento em Markdown (com tabelas; blocos `mermaid` viram diagrama, com a biblioteca Mermaid carregada só quando há diagrama), post-its. Dá para renomear, excluir, copiar e exportar em PDF.
+3. Em outra conversa, o prompt **Revisar hoje** faz a IA chamar `tusab_revisao_hoje`, mostrar uma pergunta por vez, comparar a resposta do usuário com a do card, dar uma nota de 0 a 5 e registrar com `tusab_registrar_revisao`, que devolve a próxima data. O card com nota abaixo de 3 volta no fim da mesma sessão até o usuário acertar (reaprendizagem sucessiva; Rawson, Dunlosky e Sciartelli, 2013); só a primeira nota de cada card entra no cálculo. A tela faz o mesmo: o card de "Não lembrei" volta no fim da rodada, até 3 vezes.
+4. Sem projeto, `tusab_revisao_hoje` junta os cards vencidos de todos os projetos, um de cada projeto por vez (treino misturado; Rohrer e Taylor, 2007), e cada card diz o seu projeto, que a IA usa ao registrar a nota.
+5. O material guardado aparece na aba **Materiais** da tela, por projeto (a lista atualiza a cada 10 s e quando a janela volta ao foco). Cada item abre numa janela: flashcards com virar carta e avaliação da revisão espaçada, resumo e documento em Markdown (com tabelas; blocos `mermaid` viram diagrama, com a biblioteca Mermaid carregada só quando há diagrama), post-its. Dá para renomear, excluir, copiar e exportar em PDF.
 
 ## O que pode ser guardado
 

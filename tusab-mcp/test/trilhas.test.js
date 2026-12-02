@@ -30,8 +30,8 @@ async function conectar() {
 const nomes = async (cliente) => (await cliente.listPrompts()).prompts.map((p) => p.name);
 const texto = (r) => r.content.map((c) => c.text || '').join('\n');
 
-test('biblioteca: 63 prompts, ids únicos, três idiomas e referências completas', () => {
-  assert.equal(PROMPTS.length, 63);
+test('biblioteca: 87 prompts, ids únicos, três idiomas e referências completas', () => {
+  assert.equal(PROMPTS.length, 87);
   assert.equal(new Set(PROMPTS.map((p) => p.id)).size, PROMPTS.length);
   for (const p of PROMPTS) {
     for (const lng of ['pt', 'en', 'es']) {
