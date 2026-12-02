@@ -62,7 +62,11 @@
     },
     {
       "name": "tusab_adicionar_arquivo",
-      "description": "Adiciona um arquivo .txt ou .md aos textos do projeto."
+      "description": "Adiciona um arquivo do computador ao projeto (texto, PDF, Word, Excel, imagem ou áudio)."
+    },
+    {
+      "name": "tusab_adicionar_pagina",
+      "description": "Adiciona o texto de uma página pública da internet ao projeto."
     },
     {
       "name": "tusab_fontes_publicas",

@@ -5,6 +5,7 @@
 //   Formatos especiais: WhatsApp, Zoom/Otter/Teams, petição/contrato/parecer.
 // Imagens (OCR) e áudio (transcrição) ainda não: no desktop dependem de modelos locais.
 
+import dns from 'node:dns/promises';
 import { t } from './idioma.js';
 
 // ── Formatos especiais (mesmas regras do desktop) ────────────────────────────
@@ -392,9 +393,37 @@ export function extrairConteudoHtml(html) {
   return { titulo, texto };
 }
 
-export async function extrairPagina(url) {
-  const u = new URL(url);
+/** Endereço de rede interna, deste computador ou reservado? (IPv4 e IPv6) */
+export function enderecoInterno(ip) {
+  const v = String(ip || '').toLowerCase().replace(/^\[|\]$/g, '');
+  const m = /^(?:::ffff:)?(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(v);
+  if (m) {
+    const [a, b] = [Number(m[1]), Number(m[2])];
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
+      || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
+  }
+  return v === '::' || v === '::1' || /^f[cd]/.test(v) || /^fe[89ab]/.test(v) || v.startsWith('::ffff:');
+}
+
+// Quando quem pede a página é a IA (tusab_adicionar_pagina), o endereço tem de ser da internet: um texto malicioso
+// numa fonte não pode fazer a IA mandar o Tusab ler a rede interna ou a própria tela (127.0.0.1).
+async function exigirEnderecoPublico(u) {
+  const recusar = () => {
+    const e = new Error(t('Por aqui só entram páginas da internet: {host} é um endereço deste computador ou da rede interna. Se for isso mesmo, use a tela do Tusab (Repositório).', { host: u.hostname }));
+    e.esperado = true;
+    throw e;
+  };
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  if (/^localhost$|\.localhost$|\.local$|\.internal$/i.test(host) || enderecoInterno(host)) recusar();
+  let enderecos;
+  try { enderecos = await dns.lookup(host, { all: true }); } catch { return; } // sem DNS: o fetch falha sozinho
+  if (enderecos.some((x) => enderecoInterno(x.address))) recusar();
+}
+
+export async function extrairPagina(url, { soInternet = false } = {}) {
+  let u = new URL(url);
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error(t('Informe uma URL válida (começando com http:// ou https://).'));
+  if (soInternet) await exigirEnderecoPublico(u);
   try {
     const r = await fetch(`${u.protocol}//${u.host}/robots.txt`, { headers: { 'User-Agent': AGENTE_WEB }, signal: AbortSignal.timeout(10_000) });
     if (r.ok && !permitidoPorRobots(await r.text(), AGENTE_WEB, `${u.pathname}${u.search}`)) {
@@ -405,7 +434,21 @@ export async function extrairPagina(url) {
   } catch (e) {
     if (e.esperado) throw e; // robots.txt inacessível = permitido (mesmo padrão do RobotFileParser)
   }
-  const resp = await fetch(u, { headers: { 'User-Agent': AGENTE_WEB }, redirect: 'follow', signal: AbortSignal.timeout(30_000) });
+  let resp;
+  if (!soInternet) {
+    resp = await fetch(u, { headers: { 'User-Agent': AGENTE_WEB }, redirect: 'follow', signal: AbortSignal.timeout(30_000) });
+  } else {
+    // redirecionamento seguido à mão, conferindo cada endereço novo
+    for (let pulos = 0; ; pulos += 1) {
+      resp = await fetch(u, { headers: { 'User-Agent': AGENTE_WEB }, redirect: 'manual', signal: AbortSignal.timeout(30_000) });
+      const destino = resp.status >= 300 && resp.status < 400 ? resp.headers.get('location') : null;
+      if (!destino) break;
+      if (pulos >= 5) throw new Error(t('A página redireciona vezes demais.'));
+      u = new URL(destino, u);
+      if (!['http:', 'https:'].includes(u.protocol)) throw new Error(t('Informe uma URL válida (começando com http:// ou https://).'));
+      await exigirEnderecoPublico(u);
+    }
+  }
   if (!resp.ok) throw new Error(t('A página respondeu com erro HTTP {status}.', { status: resp.status }));
   const { titulo, texto } = extrairConteudoHtml(await resp.text());
   if (!texto.trim()) {

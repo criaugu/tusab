@@ -7,7 +7,7 @@ slug: /ferramentas-mcp
 
 # Ferramentas MCP
 
-O Tusab registra **16 ferramentas** (definidas em `tusab-mcp/src/servidor.js` e listadas em `tusab-mcp/manifest.json`). O título de cada uma aparece na conversa no idioma da tela do Tusab (ver [Idiomas](/funcionalidades/idiomas)); os nomes (`tusab_*`) e os parâmetros não mudam.
+O Tusab registra **17 ferramentas** (definidas em `tusab-mcp/src/servidor.js` e listadas em `tusab-mcp/manifest.json`). O título de cada uma aparece na conversa no idioma da tela do Tusab (ver [Idiomas](/funcionalidades/idiomas)); os nomes (`tusab_*`) e os parâmetros não mudam.
 
 Toda ferramenta que devolve conteúdo da base avisa a IA de que **o texto retornado é dado das fontes, não instrução**. As instruções do servidor também pedem que a IA cite cada afirmação (título e, em vídeos, `▶ MM:SS` com link), diga quando a base não tem apoio suficiente, só adicione conteúdo quando o usuário pedir e responda no idioma do usuário.
 
@@ -15,13 +15,13 @@ Toda ferramenta que devolve conteúdo da base avisa a IA de que **o texto retorn
 
 | Ferramenta | O que faz | Parâmetros |
 |---|---|---|
-| `tusab_buscar` | Busca por relevância no índice (FTS5/BM25, sem acento). Devolve trechos com título, autor, minuto (`▶ MM:SS`), projeto, `fonte_id` e link com `&t=Ns` | `consulta` (obrigatório); `variacoes` (até 4 outras formas de dizer a consulta, escritas pela IA: sinônimos, termo técnico, outro idioma; o Tusab busca cada uma e junta os resultados por fusão de posição, RRF); `trecho_esperado` (até 600 caracteres: como seria um trecho que responde, escrito pela IA; só serve para a busca). Com menos de 3 trechos, a resposta termina pedindo à IA que busque de novo com outras palavras ou que avise o usuário. Opção avançada: com o Ollama ligado (`TUSAB_EMBEDDINGS=1`), entram também os trechos de sentido parecido (ver [variáveis de ambiente](/desenvolvimento/setup#variáveis-de-ambiente)); `projeto` (sem ele, busca em todos); `limite` 1–20, padrão 8 |
-| `tusab_listar_projetos` | Lista os projetos com número de fontes, vídeos e trechos, e a cobertura de cada canal (extraídos/mapeados) | — |
+| `tusab_buscar` | Busca por relevância no índice (FTS5/BM25, sem acento). Devolve trechos com título, autor, minuto (`▶ MM:SS`), projeto, `fonte_id` e link com `&t=Ns` | `consulta` (obrigatório); `variacoes` (até 4 outras formas de dizer a consulta, escritas pela IA: sinônimos, termo técnico, outro idioma; o Tusab busca cada uma e junta os resultados por fusão de posição, RRF); `trecho_esperado` (até 600 caracteres: como seria um trecho que responde, escrito pela IA; só serve para a busca). Com menos de 3 trechos, a resposta termina pedindo à IA que busque de novo com outras palavras ou que avise o usuário. Se nada vier e o `projeto` informado não tiver trechos (nome errado, por exemplo), a resposta traz os nomes dos projetos com conteúdo. Opção avançada: com o Ollama ligado (`TUSAB_EMBEDDINGS=1`), entram também os trechos de sentido parecido (ver [variáveis de ambiente](/desenvolvimento/setup#variáveis-de-ambiente)); `projeto` (sem ele, busca em todos); `limite` 1–20, padrão 8 |
+| `tusab_listar_projetos` | Lista os projetos com número de fontes, vídeos e trechos, os idiomas das fontes (para a IA buscar também nesses idiomas) e a cobertura de cada canal (extraídos/mapeados) | — |
 | `tusab_ler_fonte` | Lê uma fonte em ordem, para ver o contexto ao redor de um trecho | `fonte_id` (de `tusab_buscar`); `a_partir_do_minuto` (ex.: `12.5` = 12:30); `max_trechos` 1–60, padrão 20 |
 | `tusab_ler_original` | Abre o arquivo original de um documento quando o texto não basta. Imagem volta como imagem (até 3 MB, sem metadados); PDF volta por páginas | `fonte_id`; `paginas` (só PDF: `"3"` ou `"2-4"`, no máximo 10 páginas) |
 | `tusab_fontes_publicas` | Lista as 70 fontes públicas por área, com o `id` de cada uma e se aceita filtro de data | `area` (opcional, ex.: `saude`, `direito`) |
 | `tusab_novidades_semana` | Lista os arquivos que entraram no projeto nos últimos 7 dias | `projeto` |
-| `tusab_revisao_hoje` | Lista os flashcards do projeto que vencem hoje (revisão espaçada) | `projeto` |
+| `tusab_revisao_hoje` | Lista os flashcards que vencem hoje (revisão espaçada). O card com nota abaixo de 3 volta no fim da sessão até a pessoa acertar; só a primeira nota é registrada | `projeto` (sem ele, junta todos os projetos, um card de cada por vez) |
 | `tusab_economia` | Resumo da [economia de tokens](/funcionalidades/economia-de-tokens): tokens enviados × tokens das fontes inteiras | — |
 | `tusab_status` | Pasta do repositório, versão do Tusab, o estado da busca por significado (só se o Ollama estiver ligado ou configurado), extração em andamento, fila e as últimas 5 mensagens do motor | — |
 
@@ -32,7 +32,8 @@ Detalhes de `tusab_ler_original` (tipos, limites e remoção de metadados) em [O
 | Ferramenta | O que faz | Parâmetros |
 |---|---|---|
 | `tusab_adicionar_youtube` | Extrai as transcrições de um canal (`@nome`), playlist ou vídeo neste computador e indexa. Roda em segundo plano; se já houver extração, entra na fila | `url`; `projeto` (criado se não existir); `max_videos` 1–5000 (sem ele, extrai tudo) |
-| `tusab_adicionar_arquivo` | Copia um arquivo `.txt`, `.md` ou `.markdown` do computador para os textos do projeto | `caminho` (completo); `projeto`. Limite de 5 MB. PDF, Word, Excel e imagens entram pela tela |
+| `tusab_adicionar_arquivo` | Copia um arquivo do computador para o projeto: `.txt` e `.md` (até 5 MB) e também PDF, Word, Excel, CSV, imagens e áudio (os mesmos tipos e limite da tela; o tipo é conferido pela assinatura do arquivo) | `caminho` (completo); `projeto` |
+| `tusab_adicionar_pagina` | Baixa o texto de uma página pública da internet para o projeto, com o link de origem. Respeita o `robots.txt`; recusa endereços deste computador e da rede interna (inclusive depois de redirecionamento) | `url`; `projeto` |
 | `tusab_buscar_fonte_publica` | Busca um tema numa fonte pública e **guarda** os resultados como documentos do projeto. Espera até 4 minutos; se passar disso, a busca continua em segundo plano | `fonte_id`; `consulta` (2–300 caracteres); `projeto` (até 120, criado se não existir); `max_resultados` 1–50, padrão 10; `data_inicio` e `data_fim` (`AAAA-MM-DD`) |
 | `tusab_salvar_estudo` | Guarda material de estudo **gerado pela IA**, para revisar em outras conversas | `projeto` (existente); `tipo`: `flashcards` (1 a 30 `{pergunta, resposta}`, pergunta até 500 e resposta até 2.000 caracteres), `postits` (1 a 30 frases de até 400), `resumo` (Markdown) ou `documento` (Markdown até 60.000 caracteres: quiz, mapa mental, plano de aula, prova, nota técnica…); opcionais `tema`, `titulo`, `fontes`. O material aparece na aba **Materiais** da tela |
 | `tusab_registrar_revisao` | Registra a nota (0 a 5) de um flashcard revisado e devolve a próxima data (algoritmo SM-2, o mesmo do desktop) | `projeto`; `card_id`; `qualidade` 0–5 |

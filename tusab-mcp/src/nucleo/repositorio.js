@@ -67,14 +67,14 @@ export async function salvarDocumento(raiz, { nome, bytes, projeto }) {
 }
 
 /** POST /neural/url — página estática (respeitando robots.txt). */
-export async function salvarPagina(raiz, { url, projeto }) {
+export async function salvarPagina(raiz, { url, projeto, soInternet = false }) {
   const prefixo = sanitizarNome(String(projeto || '').slice(0, 120), '');
   if (!prefixo) return { error: true, message: t('Selecione um projeto antes de trazer uma página.') };
   const u = String(url || '').trim();
   if (!/^https?:\/\//.test(u)) return { error: true, message: t('Informe uma URL válida (começando com http:// ou https://).') };
   let pagina;
   try {
-    pagina = await extrairPagina(u);
+    pagina = await extrairPagina(u, { soInternet });
   } catch (e) {
     if (e.esperado) return { error: true, message: e.message };
     let host = t('a página');

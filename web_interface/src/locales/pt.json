@@ -1205,6 +1205,7 @@
   "estudo.revisar_hoje_btn": "Revisar hoje ({{count}})",
   "estudo.revisar_hoje_vazio": "Nenhum card pendente de revisão hoje — volte mais tarde ou gere mais flashcards.",
   "estudo.qualidade_nao_lembrei": "Não lembrei",
+  "estudo.volta_no_fim": "Este card volta no fim desta rodada, até você acertar.",
   "estudo.qualidade_dificil": "Difícil",
   "estudo.qualidade_facil": "Fácil",
   "estudo.card_question_label": "Pergunta",

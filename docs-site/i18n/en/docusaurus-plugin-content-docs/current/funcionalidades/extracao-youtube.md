@@ -21,7 +21,7 @@ Requests from the AI and from the screen go through the same engine: what the AI
 1. **Address:** a channel in the `youtube.com/@name`, `youtube.com/channel/ID` or `youtube.com/c/name` formats (validated by a regular expression before reaching yt-dlp). Through the MCP tool, also a playlist or single video link; suffixes such as `/videos` or `/shorts` are stripped from the channel link.
 2. **Mapping by tab:** Videos, Shorts, Live, Podcasts, Courses and Playlists; each tab can be included or excluded on the screen.
 3. **Optional filters:** specific playlists and a publication date range. With a date filter on, videos without a known date are left out. The filter used appears in the log, in the Report and in the Overview.
-4. **Subtitles:** two language passes, first `pt,pt-BR` and, only if no subtitle comes back, `en,es`; auto-translated subtitles are ignored. Metadata, chapters and subtitles come in a **single yt-dlp call** per video (fewer calls, less risk of rate-limit blocking), with a 1 s pause between requests (`--sleep-requests 1`).
+4. **Subtitles:** first `pt,pt-BR`; only if none comes back, `en,es`; and, as a last resort, whatever subtitles the video has, keeping the one in the language spoken in the video (for example, a talk with Korean subtitles only). Auto-translated subtitles are ignored. Metadata, chapters and subtitles come in a **single yt-dlp call** per video (fewer calls, less risk of rate-limit blocking), with a 1 s pause between requests (`--sleep-requests 1`).
 5. **Writing:** the text goes to `neural/{projeto}/youtube/{canal}/{canal}_Parte_N.txt`, each video's status to `neural/{projeto}/management/{canal}_base.csv`, and the index is updated.
 
 ## Splitting into excerpts

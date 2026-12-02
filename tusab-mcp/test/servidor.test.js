@@ -39,7 +39,7 @@ test('IA extrai um canal, acompanha, busca com citação e lê a fonte', async (
   try {
     const { tools } = await cliente.listTools();
     assert.deepEqual(tools.map((t) => t.name).sort(), [
-      'tusab_abrir_painel', 'tusab_adicionar_arquivo', 'tusab_adicionar_youtube', 'tusab_buscar', 'tusab_buscar_fonte_publica', 'tusab_economia',
+      'tusab_abrir_painel', 'tusab_adicionar_arquivo', 'tusab_adicionar_pagina', 'tusab_adicionar_youtube', 'tusab_buscar', 'tusab_buscar_fonte_publica', 'tusab_economia',
       'tusab_fontes_publicas', 'tusab_ler_fonte', 'tusab_ler_original', 'tusab_listar_projetos', 'tusab_novidades_semana',
       'tusab_registrar_revisao', 'tusab_revisao_hoje', 'tusab_salvar_estudo', 'tusab_status', 'tusab_trilha',
     ]);

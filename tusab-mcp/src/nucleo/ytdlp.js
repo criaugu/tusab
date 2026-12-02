@@ -14,6 +14,10 @@ import { t } from './idioma.js';
 
 export const IDIOMAS_PRIMARIOS = 'pt,pt-BR';
 export const IDIOMAS_RESERVA = 'en,es';
+// Último recurso (30/11/2026, igual ao Tusab-Nav): sem pt, en nem es, baixa as legendas que houver e fica com a do
+// idioma falado no vídeo (o yt-dlp marca a automática desse idioma com "-orig"). Antes, um vídeo só com legenda em
+// coreano ficava sem transcrição.
+export const IDIOMAS_ULTIMO_RECURSO = 'all,-live_chat';
 const BASE_RELEASE = 'https://github.com/yt-dlp/yt-dlp/releases/latest/download';
 
 /** Mesmo filtro do desktop (_YT_URL_RE): canal por @handle, /channel/ID ou /c/nome. */
@@ -256,8 +260,8 @@ export class YtDlp {
   }
 
   /**
-   * Legenda + metadados de um vídeo numa chamada. Duas passagens de idioma
-   * (pt,pt-BR → en,es) e skip=translated_subs, como o desktop.
+   * Legenda + metadados de um vídeo numa chamada. Passagens de idioma pt,pt-BR → en,es (como o desktop) →
+   * qualquer idioma, preferindo o falado no vídeo; skip=translated_subs (nada de tradução automática).
    * Devolve { meta, vtt, idioma } — vtt null se não houver legenda.
    */
   async legendaEMetadados(videoId, tempDir) {
@@ -271,7 +275,7 @@ export class YtDlp {
     ];
     let meta = null;
     let avisos = [];
-    for (const idiomas of [IDIOMAS_PRIMARIOS, IDIOMAS_RESERVA]) {
+    for (const idiomas of [IDIOMAS_PRIMARIOS, IDIOMAS_RESERVA, IDIOMAS_ULTIMO_RECURSO]) {
       const { saida, erro } = await this.rodar([...base, '--sub-langs', idiomas, link], { tempoLimite: 120_000 });
       const linhaJson = saida.split(/\r?\n/).find((l) => l.trim().startsWith('{'));
       if (linhaJson && !meta) { try { meta = JSON.parse(linhaJson); } catch { /* segue sem meta */ } }
@@ -288,15 +292,21 @@ export class YtDlp {
   }
 }
 
-function escolherVtt(dir, prefixo) {
+/** O .vtt a usar: pt → en → es; senão o do idioma falado (o que tem "-orig"); senão o primeiro. Exportado para teste. */
+export function escolherVtt(dir, prefixo) {
   const ordem = [...IDIOMAS_PRIMARIOS.split(','), ...IDIOMAS_RESERVA.split(',')];
   let arquivos = [];
-  try { arquivos = fs.readdirSync(dir).filter((f) => f.startsWith(`${prefixo}.`) && f.endsWith('.vtt')); } catch { return null; }
+  try { arquivos = fs.readdirSync(dir).filter((f) => f.startsWith(`${prefixo}.`) && f.endsWith('.vtt')).sort(); } catch { return null; }
+  const idiomaDe = (f) => f.slice(prefixo.length + 1, -'.vtt'.length);
   for (const idioma of ordem) {
     const f = arquivos.find((a) => a === `${prefixo}.${idioma}.vtt` || a.startsWith(`${prefixo}.${idioma}-`));
-    if (f) return { arquivo: path.join(dir, f), idioma };
+    if (f) return { arquivo: path.join(dir, f), idioma: idiomaDe(f).replace(/-orig$/, '') };
   }
-  return arquivos.length ? { arquivo: path.join(dir, arquivos[0]), idioma: arquivos[0].split('.').at(-2) } : null;
+  const original = arquivos.find((a) => idiomaDe(a).endsWith('-orig'));
+  const falado = original && idiomaDe(original).replace(/-orig$/, '');
+  // a legenda do idioma falado feita por pessoa (ou a automática sem o "-orig") vem antes da "-orig"
+  const f = (falado && arquivos.find((a) => idiomaDe(a) === falado)) || original || arquivos[0];
+  return f ? { arquivo: path.join(dir, f), idioma: idiomaDe(f).replace(/-orig$/, '') } : null;
 }
 
 const PALAVRAS_TOPICO_VAZIAS = new Set((
