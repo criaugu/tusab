@@ -1,6 +1,6 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // API local da extensão: mesmas rotas e mesmos campos do FastAPI do desktop
-// (tusab_engine/api/*), para a interface React do desktop funcionar sem mudança.
+// (tusab_engine/api/…), para a interface React do desktop funcionar sem mudança.
 // Rotas de recursos que a extensão não tem (chat, LLM, Ollama, Drive…) respondem
 // de forma neutra, para a interface esconder o recurso em vez de quebrar.
 

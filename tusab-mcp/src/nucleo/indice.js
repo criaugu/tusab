@@ -1,7 +1,7 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Índice de busca (data/tusab.sqlite) construído a partir dos arquivos do desktop:
-//   neural/{projeto}/youtube/**/{canal}_Parte_N.txt  → um trecho por bloco (com minuto)
-//   neural/{projeto}/texts|documents/*.txt          → trechos por parágrafo
+//   neural/{projeto}/youtube/…/{canal}_Parte_N.txt  → um trecho por bloco (com minuto)
+//   neural/{projeto}/texts|documents/….txt          → trechos por parágrafo
 // Os .txt são a fonte da verdade; o SQLite é reconstruível e sincroniza por
 // arquivo (data de modificação + tamanho). Motor: SQLite oficial em WebAssembly,
 // banco em memória com gravação atômica sob arquivo de trava (várias ferramentas
@@ -137,6 +137,20 @@ function tituloDaFonte(titulos) {
   return primeiro;
 }
 
+/**
+ * Onde cortar um parágrafo maior que `max`: depois do último fim de frase que cabe; sem frase, no último
+ * espaço; sem espaço (uma "palavra" gigante), em `max`. Assim nenhum trecho termina no meio de uma palavra.
+ */
+function pontoDeCorte(texto, max) {
+  const janela = texto.slice(0, max);
+  const piso = Math.floor(max / 2); // um corte cedo demais geraria trechos pequenos em série
+  let frase = -1;
+  for (const m of janela.matchAll(/[.!?…]["'”’)\]]*\s/g)) frase = m.index + m[0].length;
+  if (frase >= piso) return frase;
+  const espaco = janela.search(/\s\S*$/);
+  return espaco >= piso ? espaco + 1 : max;
+}
+
 export function trechosDeTexto(texto, alvo = 1200) {
   const paragrafos = String(texto).replace(/^﻿/, '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const trechos = [];
@@ -144,7 +158,7 @@ export function trechosDeTexto(texto, alvo = 1200) {
   for (const p of paragrafos) {
     if (atual && atual.length + p.length + 1 > alvo) { trechos.push(atual); atual = ''; }
     atual = atual ? `${atual}\n${p}` : p;
-    while (atual.length > alvo * 2) { trechos.push(atual.slice(0, alvo * 2)); atual = atual.slice(alvo * 2); }
+    while (atual.length > alvo * 2) { const fim = pontoDeCorte(atual, alvo * 2); trechos.push(atual.slice(0, fim).trimEnd()); atual = atual.slice(fim).trimStart(); }
   }
   if (atual) trechos.push(atual);
   return trechos;
@@ -194,7 +208,7 @@ export class Indice {
     const versao = db.selectValue('PRAGMA user_version') || 0;
     if (versao > VERSAO_ESQUEMA) {
       db.close();
-      throw new Error(t('Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o plugin.', { versao }));
+      throw new Error(t('Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o Tusab.', { versao }));
     }
     if (versao < VERSAO_ESQUEMA && versao > 0) {
       // Índice é reconstruível: esquema antigo é descartado e refeito a partir dos .txt.

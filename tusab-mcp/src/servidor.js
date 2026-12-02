@@ -360,7 +360,7 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
     description: 'Mostra onde fica o repositório, a extração em andamento, a fila e as últimas mensagens do motor.',
     inputSchema: {},
     annotations: { readOnlyHint: true, openWorldHint: false },
-  }, async () => texto(`${t('Repositório: {raiz}', { raiz: tusab.raiz })}\n${t('Plugin Tusab {versao}', { versao: VERSAO })}${linhaBuscaPorSentido(tusab.vetores) ? `\n${linhaBuscaPorSentido(tusab.vetores)}` : ''}\n\n${resumoStatus(motor)}`));
+  }, async () => texto(`${t('Repositório: {raiz}', { raiz: tusab.raiz })}\n${t('Tusab {versao}', { versao: VERSAO })}${linhaBuscaPorSentido(tusab.vetores) ? `\n${linhaBuscaPorSentido(tusab.vetores)}` : ''}\n\n${resumoStatus(motor)}`));
 
   registrar('tusab_abrir_painel', {
     title: 'Abrir o painel do Tusab',
