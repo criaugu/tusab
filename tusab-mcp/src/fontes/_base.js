@@ -32,11 +32,8 @@ export const MAX_RESULTADOS_PERMITIDO = 50;
 // chamadas. Não leva nenhum dado do usuário (só o endereço público do projeto).
 export const HEADERS_TUSABBOT = { 'User-Agent': 'TusabBot/1.0 (+https://github.com/criaugu/tusab; local personal knowledge tool)' };
 
-// Para as poucas fontes cujo firewall só aceita UA de navegador (ex.: TCU).
-export const HEADERS_NAVEGADOR = {
-  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36',
-  Accept: 'application/json, text/plain, */*',
-};
+// O Tusab sempre se identifica. Não existe mais cabeçalho de navegador (02/12/2026): TCU, Câmara e
+// IBGE, que o usavam, aceitam o Tusab identificado (TusabBot ou o padrão abaixo) (há teste).
 
 // Onde o Python não mandava cabeçalho (o requests usava "python-requests/x"),
 // a extensão se identifica de forma genérica — nunca com dado do usuário.
@@ -567,12 +564,27 @@ export function salvarManifest(manifest, manifestPath) {
   salvarJson(manifestPath, manifest, 2);
 }
 
+// Licença ou regra de reprodução das fontes cujo conteúdo pede crédito (conferidas em 02/12/2026).
+// Fica num lugar só, pelo id da fonte: salvarDocumento escreve a linha LICENCA no cabeçalho e o
+// índice entrega a licença à IA junto com o link, na citação. Nenhum conector precisa repassá-la.
+// O Stack Overflow não está aqui: a licença muda com a data de cada post e vai no próprio texto.
+const WIKIMEDIA = 'CC BY-SA 4.0 (autores no histórico da página)';
+export const LICENCA_DA_FONTE = Object.freeze({
+  wikipedia: WIKIMEDIA,
+  wiktionary: WIKIMEDIA,
+  wikilivros_pt: WIKIMEDIA,
+  wikiversidade_pt: WIKIMEDIA,
+  wikisource_pt: WIKIMEDIA,
+  agencia_brasil: 'Agência Brasil (EBC): reprodução com indicação da fonte; uso comercial depende de licença da EBC',
+});
+
 /** Escreve o .txt no formato do desktop e devolve a entrada do manifest. */
 export function salvarDocumento(docDir, fonteId, titulo, texto, urlOrigem, { tipo, tamanhoBytes, cabecalhoExtra = '' } = {}) {
   const fid = crypto.randomUUID().slice(0, 8);
   const nomeTxt = `${fid}_${sanitizarNomeArquivo(titulo)}.txt`;
   const data = dataBr();
-  const conteudo = `TITULO: ${titulo}\nFONTE: ${fonteId}\nDATA: ${data}\nURL_ORIGEM: ${urlOrigem ?? ''}\n${'-'.repeat(70)}\n${cabecalhoExtra}${texto}`;
+  const licenca = LICENCA_DA_FONTE[fonteId] ? `LICENCA: ${LICENCA_DA_FONTE[fonteId]}\n` : '';
+  const conteudo = `TITULO: ${titulo}\nFONTE: ${fonteId}\nDATA: ${data}\nURL_ORIGEM: ${urlOrigem ?? ''}\n${licenca}${'-'.repeat(70)}\n${cabecalhoExtra}${texto}`;
   escreverAtomico(path.join(docDir, nomeTxt), conteudo);
   return {
     id: fid,

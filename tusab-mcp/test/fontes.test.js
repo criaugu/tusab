@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 import {
   EventoCancelar, ErroHTTP, ErroTimeout, configurarEsperas, executarBuscaGenerica, htmlParaTexto,
@@ -20,6 +21,7 @@ import { buscarMediawiki, limitarTexto as limitarWiki, urlPagina } from '../src/
 import { buscarVufind, normalizarTitulo } from '../src/fontes/_vufind.js';
 import { intercalar, limparTexto } from '../src/fontes/_portais_dados.js';
 import { limparCard } from '../src/fontes/_huggingface.js';
+import { livrosDoCatalogo } from '../src/fontes/gutenberg.js';
 
 configurarEsperas(0); // throttles e Retry-After sem espera real
 
@@ -464,24 +466,73 @@ test('senado_leis: lista XML filtrada localmente (todas as palavras na ementa) e
   assert.match(doc.conteudo, /URL_ORIGEM: https:\/\/normas\.leg\.br\/\?urn=urn:lex:br:federal:lei:2021-04-01;14133\n/);
 });
 
-test('gutenberg: feed OPDS, sem entradas de navegação, licença cortada e livro sem .txt pulado', async () => {
+const CATALOGO_GUTENBERG = [
+  'Text#,Type,Issued,Title,Language,Authors,Subjects,LoCC,Bookshelves',
+  '1001,Text,2000-01-01,Casmurro sem texto,pt,,,,',
+  '55752,Text,2017-10-15,Dom Casmurro,pt,"Machado de Assis, 1839-1908",Adultery -- Fiction,PQ,Category: Novels',
+  '999,Sound,2000-01-01,Dom Casmurro (audiolivro),pt,"Machado de Assis, 1839-1908",,,',
+  '54829,Text,2017-06-01,"Memorias Posthumas\r\nde Braz Cubas",pt,"Machado de Assis, 1839-1908",Brazil -- Fiction,PQ,',
+  '7,Text,1975-01-01,Um livro qualquer,en,"Fulano, 1900-1950",Casmurro como assunto,PQ,',
+  '2981,Text,2001-12-01,Spanish Passions,en,"Casanova, Giacomo, 1725-1798; Machen, Arthur, 1863-1947 [Translator]",,,',
+].join('\r\n');
+
+const TXT_GUTENBERG = 'Cabeçalho\r\n*** START OF THE PROJECT GUTENBERG EBOOK DOM CASMURRO ***\r\nCapítulo I\r\nUma noite destas...\r\n*** END OF THE PROJECT GUTENBERG EBOOK DOM CASMURRO ***\r\nLicença';
+
+test('gutenberg: busca no catálogo aberto e baixa do espelho oficial, nunca de www.gutenberg.org', async () => {
+  // A regra do Gutenberg proíbe robôs no site principal; catálogo e espelhos são o caminho permitido.
   const projeto = criarProjeto();
-  const opds = `<?xml version="1.0" encoding="utf-8"?>
-<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/">
-<entry><id>https://www.gutenberg.org/ebooks/search.opds/?query=x&amp;sort_order=title</id><title>Sort Alphabetically</title></entry>
-<entry><id>https://www.gutenberg.org/ebooks/55752.opds</id><title>Dom Casmurro</title><content type="text">Machado de Assis</content></entry>
-<entry><id>https://www.gutenberg.org/ebooks/999.opds</id><title>Só áudio</title><content type="text">123 downloads</content></entry>
-</feed>`;
   fetchFalso([
-    ['search.opds', () => ({ tipo: 'application/atom+xml;profile=opds-catalog', texto: opds })],
-    ['pg55752.txt', () => ({ texto: 'Cabeçalho\r\n*** START OF THE PROJECT GUTENBERG EBOOK DOM CASMURRO ***\r\nCapítulo I\r\nUma noite destas...\r\n*** END OF THE PROJECT GUTENBERG EBOOK DOM CASMURRO ***\r\nLicença' })],
-    ['pg999.txt', () => ({ status: 404, texto: 'não' })],
+    ['/cache/epub/feeds/pg_catalog.csv.gz', () => ({ tipo: 'application/octet-stream', bytes: zlib.gzipSync(CATALOGO_GUTENBERG) })],
+    ['pg55752.txt', () => ({ texto: TXT_GUTENBERG })],
+    ['pg1001.txt', () => ({ status: 404, texto: 'não' })],
+    ['pg7.txt', () => ({ texto: 'Outro livro.' })],
   ]);
   const r = await obterFonte('gutenberg').buscar({ query: 'casmurro', max_resultados: 20, projeto_nome: projeto, raiz });
-  assert.deepEqual([r.total_encontrados, r.total_salvos, r.erros.length], [2, 1, 0]);
-  const [doc] = lerDocumentos(projeto);
-  assert.equal(corpoDe(doc.conteudo), 'Autor: Machado de Assis\n\nCapítulo I\nUma noite destas...');
+  // Áudio fora; título casado vem antes de assunto casado; livro sem .txt é pulado.
+  assert.deepEqual([r.total_encontrados, r.total_salvos, r.erros.length], [3, 2, 0]);
+  const doc = lerDocumentos(projeto).find((d) => d.nome_original === 'Dom Casmurro');
+  assert.equal(corpoDe(doc.conteudo), 'Autor: Machado de Assis, 1839-1908\n\nCapítulo I\nUma noite destas...');
   assert.match(doc.conteudo, /URL_ORIGEM: https:\/\/www\.gutenberg\.org\/ebooks\/55752\n/);
+  const fora = chamadas.filter((c) => !c.url.startsWith('https://gutenberg.pglaf.org/')).map((c) => c.url);
+  assert.deepEqual(fora, [], 'src/fontes/gutenberg.js: todo pedido vai ao espelho (ESPELHO), nunca a www.gutenberg.org');
+  assert.equal(chamadas.filter((c) => c.url.includes('pg_catalog')).length, 1);
+
+  // Segunda busca na mesma semana: usa o catálogo guardado (título em duas linhas no CSV).
+  chamadas = [];
+  fetchFalso([['pg54829.txt', () => ({ texto: TXT_GUTENBERG })]]);
+  const r2 = await obterFonte('gutenberg').buscar({ query: 'Braz Cubas', max_resultados: 5, projeto_nome: projeto, raiz });
+  assert.deepEqual([r2.total_encontrados, r2.total_salvos], [1, 1]);
+  assert.deepEqual(chamadas.map((c) => c.url), ['https://gutenberg.pglaf.org/cache/epub/54829/pg54829.txt']);
+  assert.ok(lerDocumentos(projeto).some((d) => d.nome_original === 'Memorias Posthumas de Braz Cubas'));
+});
+
+test('gutenberg: a palavra da busca precisa começar uma palavra do catálogo', () => {
+  // Ao vivo, "Machado de Assis" trouxe Casanova: "mach" casava Machen e "assi" casava Passions.
+  const ids = livrosDoCatalogo(CATALOGO_GUTENBERG, 'Machado de Assis').map((l) => l.id);
+  assert.deepEqual(ids, ['54829', '55752'], 'src/fontes/gutenberg.js: comparar pelo começo da palavra, não por pedaço no meio');
+});
+
+test('gutenberg: catálogo com mais de uma semana é baixado de novo; sem rede, a cópia antiga continua valendo', async () => {
+  const projeto = criarProjeto();
+  const arquivo = path.join(raiz, 'data', 'temp', 'gutenberg_catalogo.csv.gz');
+  fs.mkdirSync(path.dirname(arquivo), { recursive: true });
+  fs.writeFileSync(arquivo, zlib.gzipSync(CATALOGO_GUTENBERG));
+  const oitoDias = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  fs.utimesSync(arquivo, oitoDias, oitoDias);
+  fetchFalso([
+    ['pg_catalog', () => ({ status: 503, texto: 'manutenção' })],
+    ['pg55752.txt', () => ({ texto: TXT_GUTENBERG })],
+  ]);
+  const r = await obterFonte('gutenberg').buscar({ query: 'Dom Casmurro', max_resultados: 1, projeto_nome: projeto, raiz });
+  assert.deepEqual([r.total_encontrados, r.total_salvos], [1, 1]);
+  assert.equal(chamadas.filter((c) => c.url.includes('pg_catalog')).length, 1, 'catálogo vencido tenta baixar de novo');
+
+  // Sem cópia guardada e sem rede: erro claro, sem salvar nada.
+  fs.rmSync(arquivo);
+  await assert.rejects(
+    obterFonte('gutenberg').buscar({ query: 'Dom Casmurro', max_resultados: 1, projeto_nome: projeto, raiz }),
+    /Project Gutenberg: não foi possível baixar o catálogo/,
+  );
 });
 
 test('govbr_noticias: RSS 1.0 (RDF) com content:encoded, div do corpo e órgão sem resposta', async () => {

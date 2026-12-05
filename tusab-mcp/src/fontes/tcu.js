@@ -1,10 +1,10 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Porte de tcu.py: acórdãos do Tribunal de Contas da União, sem chave —
 // sumário, acórdão, voto e relatório, sem dados de responsáveis (LGPD, ver
-// _lgpd_juridico.js). O firewall do TCU só aceita User-Agent de navegador.
+// _lgpd_juridico.js). Aceita o TusabBot (testado ao vivo em 02/12/2026).
 
 import {
-  HEADERS_NAVEGADOR, executarBuscaGenerica, exigirJson, htmlParaTexto, limitarMax, obter, pastaDocumentos, resultadoVazio,
+  HEADERS_TUSABBOT, executarBuscaGenerica, exigirJson, htmlParaTexto, limitarMax, obter, pastaDocumentos, resultadoVazio,
 } from './_base.js';
 import { extrairNomesDeCampo, limitarTexto, sanitizarTextoJuridico } from './_lgpd_juridico.js';
 
@@ -21,6 +21,7 @@ export const FONTE_META = {
 const BASE_URL = 'https://pesquisa.apps.tcu.gov.br/rest/publico/base/acordao-completo/';
 const RESUMIDOS_URL = `${BASE_URL}documentosResumidos`;
 const DOCUMENTO_URL = `${BASE_URL}documento`;
+const HEADERS = { ...HEADERS_TUSABBOT, Accept: 'application/json, text/plain, */*' };
 
 // Ordem de importância — o relatório (o maior) vai por último.
 const SECOES = [['SUMÁRIO', 'SUMARIO'], ['ACÓRDÃO', 'ACORDAO'], ['VOTO', 'VOTO'], ['RELATÓRIO', 'RELATORIO']];
@@ -71,7 +72,7 @@ export async function buscar({ query, max_resultados, projeto_nome, evento_cance
 
   const resp = await obter(RESUMIDOS_URL, {
     params: { termo: query, ordenacao: 'DTRELEVANCIA desc', quantidade: max, inicio: 0 },
-    headers: HEADERS_NAVEGADOR, timeout: [10, 30],
+    headers: HEADERS, timeout: [10, 30],
   });
   resp.raise_for_status();
   const itens = documentos(resp).filter((d) => d && typeof d === 'object' && d.KEY).slice(0, max);
@@ -80,7 +81,7 @@ export async function buscar({ query, max_resultados, projeto_nome, evento_cance
   const extrair = async (resumo) => {
     const key = resumo.KEY;
     const r = await obter(DOCUMENTO_URL, {
-      params: { termo: `KEY:"${key}"`, quantidade: 1, inicio: 0 }, headers: HEADERS_NAVEGADOR, timeout: [10, 60],
+      params: { termo: `KEY:"${key}"`, quantidade: 1, inicio: 0 }, headers: HEADERS, timeout: [10, 60],
     });
     r.raise_for_status();
     const docs = documentos(r);

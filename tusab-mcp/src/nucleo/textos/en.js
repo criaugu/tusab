@@ -10,6 +10,7 @@ export default {
   'URL inválida': 'Invalid URL',
   'Nenhum arquivo enviado.': 'No file was sent.',
   'Caminho inválido': 'Invalid path',
+  'Licença': 'License',
   'Caminho inválido.': 'Invalid path.',
   'Índice atualizado ({lidos} arquivo(s) lido(s)).': 'Index updated ({lidos} file(s) read).',
   'Escolha um projeto e escreva ao menos uma pergunta.': 'Choose a project and write at least one question.',

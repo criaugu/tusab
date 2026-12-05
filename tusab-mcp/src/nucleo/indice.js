@@ -14,8 +14,9 @@ import { caminhos, escreverAtomico, garantirEstrutura } from './caminhos.js';
 import { txtsRecursivos } from './gestao.js';
 import { formatarTempo } from './legendas.js';
 import { t } from './idioma.js';
+import { LICENCA_DA_FONTE } from '../fontes/_base.js';
 
-export const VERSAO_ESQUEMA = 2;
+export const VERSAO_ESQUEMA = 3; // 3: fontes.licenca (02/12/2026)
 
 const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS arquivos (
@@ -31,6 +32,7 @@ CREATE TABLE IF NOT EXISTS fontes (
   titulo        TEXT NOT NULL,
   autor         TEXT,
   url           TEXT,
+  licenca       TEXT,
   publicado_em  TEXT,
   arquivo       TEXT NOT NULL
 );
@@ -332,10 +334,10 @@ export class Indice {
 
   _inserirFonte(db, fonte, trechos) {
     db.exec({
-      sql: `INSERT INTO fontes (projeto, tipo, chave_externa, titulo, autor, url, publicado_em, arquivo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      sql: `INSERT INTO fontes (projeto, tipo, chave_externa, titulo, autor, url, licenca, publicado_em, arquivo)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       bind: [fonte.projeto, fonte.tipo, fonte.chave_externa, fonte.titulo || 'Sem título', fonte.autor ?? null,
-        fonte.url ?? null, fonte.publicado_em ?? null, fonte.arquivo],
+        fonte.url ?? null, fonte.licenca ?? null, fonte.publicado_em ?? null, fonte.arquivo],
     });
     const fonteId = db.selectValue('SELECT last_insert_rowid()');
     const insT = db.prepare('INSERT INTO trechos (fonte_id, ordem, inicio_s, fim_s, titulo, texto) VALUES (?, ?, ?, ?, ?, ?)');
@@ -376,15 +378,24 @@ export class Indice {
     // Cabeçalho do desktop (/neural/texto e /neural/upload): TITULO: …\n…\n----
     let corpo = conteudo.replace(/^﻿/, '');
     let titulo = path.basename(a.p, '.txt').replace(/^[0-9a-f]{8}_/, '').replace(/_/g, ' ');
-    const cab = corpo.match(/^TITULO: (.*)\r?\n(?:[A-Z_]+: .*\r?\n)*-{70}\r?\n/);
+    // URL_ORIGEM e LICENCA (fontes públicas e páginas web) seguem para a citação que a IA recebe.
+    const cab = corpo.match(/^TITULO: (.*)\r?\n((?:[A-Z_]+: .*\r?\n)*)-{70}\r?\n/);
+    let url = null;
+    let licenca = null;
     if (cab) {
       titulo = cab[1].trim() || titulo;
+      for (const [, chave, valor] of cab[2].matchAll(/^([A-Z_]+): (.*?)\r?$/gm)) {
+        if (chave === 'URL_ORIGEM' && /^https?:\/\//.test(valor.trim())) url = valor.trim();
+        if (chave === 'LICENCA' && valor.trim()) licenca = valor.trim();
+        // Documento salvo antes de 02/12/2026 não tem a linha LICENCA: vale a licença da fonte.
+        if (chave === 'FONTE' && !licenca) licenca = LICENCA_DA_FONTE[valor.trim()] || null;
+      }
       corpo = corpo.slice(cab[0].length);
     }
     const trechos = trechosDeTexto(corpo).map((texto) => ({ texto }));
     if (!trechos.length) return;
     this._inserirFonte(db, {
-      projeto: a.projeto, tipo: a.tipo, chave_externa: path.basename(a.p), titulo, arquivo: a.rel,
+      projeto: a.projeto, tipo: a.tipo, chave_externa: path.basename(a.p), titulo, url, licenca, arquivo: a.rel,
     }, trechos);
   }
 
@@ -452,7 +463,7 @@ export class Indice {
     params.push(lim);
     return this.db.selectObjects(`
       SELECT t.id AS trecho_id, t.fonte_id, t.inicio_s, t.fim_s, t.texto, COALESCE(t.titulo, f.titulo) AS titulo_trecho,
-             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.publicado_em,
+             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.licenca, f.publicado_em,
              bm25(trechos_fts, 1.0, 2.0) AS pontuacao
         FROM trechos_fts
         JOIN trechos t ON t.id = trechos_fts.rowid
@@ -502,7 +513,7 @@ export class Indice {
     if (projeto) { filtro = 'AND f.projeto = ?'; params.push(String(projeto)); }
     const linhas = new Map(this.db.selectObjects(`
       SELECT t.id AS trecho_id, t.fonte_id, t.inicio_s, t.fim_s, t.texto, COALESCE(t.titulo, f.titulo) AS titulo_trecho,
-             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.publicado_em
+             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.licenca, f.publicado_em
         FROM trechos t JOIN fontes f ON f.id = t.fonte_id
        WHERE t.id IN (${lista.map(() => '?').join(',')}) ${filtro}`, params).map((l) => [l.trecho_id, l]));
     return lista.filter((id) => linhas.has(id)).map((id) => {
@@ -522,7 +533,7 @@ export class Indice {
     return this.db.selectObjects(`
       SELECT * FROM (
         SELECT t.id AS trecho_id, t.fonte_id, t.inicio_s, t.fim_s, t.texto, COALESCE(t.titulo, f.titulo) AS titulo_trecho,
-               f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.publicado_em,
+               f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.licenca, f.publicado_em,
                ROW_NUMBER() OVER (PARTITION BY t.fonte_id ORDER BY t.ordem) AS posicao
           FROM trechos t JOIN fontes f ON f.id = t.fonte_id
          WHERE f.projeto = ?)
