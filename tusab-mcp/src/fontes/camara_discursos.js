@@ -1,11 +1,12 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Porte de camara_discursos.py: discursos de deputados federais em Plenário
 // (SitaqWeb da Câmara, páginas HTML), sem chave — texto integral das notas
-// taquigráficas. O SitaqWeb só aceita UA de navegador, parâmetros em
+// taquigráficas. O SitaqWeb recusa o nome TusabBot (429), mas aceita o User-Agent padrão do Tusab
+// (testado em 02/12/2026). Parâmetros em
 // ISO-8859-1 e é sensível a rajadas (1 s entre discursos).
 
 import {
-  HEADERS_NAVEGADOR, deIso, dormir, executarBuscaGenerica, fatiar, hoje, htmlParaTexto, limitarMax, obter, paraBr,
+  deIso, dormir, executarBuscaGenerica, fatiar, hoje, htmlParaTexto, limitarMax, obter, paraBr,
   paraLatin1, pastaDocumentos, resultadoVazio, somarDias, tamanho, unescapeHtml, urlencodeLatin1,
 } from './_base.js';
 import { t } from '../nucleo/idioma.js';
@@ -22,7 +23,7 @@ export const FONTE_META = {
 
 const BASE = 'https://www.camara.leg.br/internet/sitaqweb/';
 const SEARCH_URL = `${BASE}resultadoPesquisaDiscursos.asp`;
-const HEADERS = { ...HEADERS_NAVEGADOR, Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+const HEADERS = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }; // User-Agent: o padrão de obter()
 const TIMEOUT = [10, 30];
 const MAX_CHARS = 200_000;
 const ERRO_LAYOUT = 'SitaqWeb (Câmara) mudou o formato da página de resultados — a busca precisa ser atualizada no Tusab';

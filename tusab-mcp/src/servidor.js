@@ -199,7 +199,8 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       const marcador = novoMarcador();
       const saida = achados.map((a, i) => {
         const onde = a.minuto ? `▶ ${a.minuto}` : t('texto');
-        const link = a.link ? `\n${t('Link')}: ${a.link}` : '';
+        const ref = [a.link ? `${t('Link')}: ${a.link}` : '', a.licenca ? `${t('Licença')}: ${a.licenca}` : ''].filter(Boolean).join(' · ');
+        const link = ref ? `\n${ref}` : '';
         const autor = a.autor ? ` — ${a.autor}` : '';
         const lg = idiomaDoTexto(a.texto);
         const emOutroIdioma = lg && lg !== meuIdioma ? ` · ${t('idioma {codigo}', { codigo: lg })}` : '';
@@ -253,7 +254,8 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
     const r = indice.lerFonte(fonte_id, { aPartirDeSegundos: Math.round((a_partir_do_minuto || 0) * 60), maxTrechos: max_trechos });
     if (!r) return erro(t('Fonte {id} não encontrada.', { id: fonte_id }));
     const f = r.fonte;
-    const cab = [`${f.titulo}${f.autor ? ` — ${f.autor}` : ''}`, f.url ? `${t('Link')}: ${f.url}` : null,
+    const ref = [f.url ? `${t('Link')}: ${f.url}` : '', f.licenca ? `${t('Licença')}: ${f.licenca}` : ''].filter(Boolean).join(' · ');
+    const cab = [`${f.titulo}${f.autor ? ` — ${f.autor}` : ''}`, ref || null,
       t('Projeto: {projeto} · {n} de {total} trechos', { projeto: f.projeto, n: r.trechos.length, total: r.total_trechos })].filter(Boolean).join('\n');
     const corpo = r.trechos.map((t) => (t.minuto ? `[${t.minuto}] ${t.texto}` : t.texto)).join('\n\n');
     const saida = `${cab}\n\n${blocoDeFonte(corpo, novoMarcador(), f.titulo)}`;
