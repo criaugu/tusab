@@ -30,8 +30,5 @@ export const API_BASE = MODO_EXTENSAO ? '/api' : (
 
 // ─── UI ──────────────────────────────────────────────────────────────────────
 
-/** Available UI languages */
-export const LANGS = ['pt', 'en', 'es'];
-
 /** Tailwind focus-visible ring class reused across interactive elements */
 export const BTN_FOCUS = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-transparent';

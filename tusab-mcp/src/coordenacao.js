@@ -22,6 +22,7 @@ import { escreverAtomico } from './nucleo/caminhos.js';
 const ESPERA_PORTA_MS = 60_000; // o principal pode levar um tempo abrindo um índice grande
 const PRAZO_CHAMADA_MS = 180_000; // extrair um PDF grande ou ler um original pode demorar
 const IDADE_SEM_PORTA_MS = 120_000; // principal que nunca publicou a porta: considerado travado
+const REGISTRO_EM_GRAVACAO_MS = 2_000; // registro vazio mais novo que isso: o dono ainda está gravando
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -80,7 +81,12 @@ export class Coordenacao {
   /** Remove o registro de um principal que já não existe (só se ainda for o mesmo registro). */
   _descartar(info) {
     const atual = this._ler();
-    if (atual && info && atual.id !== info.id) return; // outro processo já assumiu
+    if (atual && atual.id !== info?.id) return; // outro processo já assumiu (ou acabou de gravar)
+    // Vazio e recente: outro processo acabou de criar o registro (flag 'wx') e ainda vai gravar o conteúdo.
+    try {
+      const st = fs.statSync(this.arquivo);
+      if (!atual && st.size === 0 && Date.now() - st.mtimeMs < REGISTRO_EM_GRAVACAO_MS) return;
+    } catch { return; } // já não existe
     const velho = `${this.arquivo}.${this.id}.velho`;
     try {
       fs.renameSync(this.arquivo, velho);

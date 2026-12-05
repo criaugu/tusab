@@ -7,6 +7,7 @@
  */
 import axios from 'axios';
 import { API_BASE } from '../constants';
+import { enderecoAbrirPasta } from '../utils/enderecos';
 
 // Timeout padrão de 15s para todas as chamadas (evita hang silencioso)
 axios.defaults.timeout = 15000;
@@ -24,9 +25,6 @@ export function extrairMensagemErro(err) {
 
 // ─── Status ──────────────────────────────────────────────────────────────────
 
-/** Fetches current extraction engine status */
-export const fetchStatus = () => axios.get(`${API_BASE}/status`);
-
 /** Clears the real-time log panel */
 export const clearLog = () => axios.post(`${API_BASE}/log/clear`);
 
@@ -35,9 +33,6 @@ export const fetchMetrics = () => axios.get(`${API_BASE}/metrics`);
 
 /** Fetches agent/RAG status */
 export const fetchAgentStatus = (canal = '') => axios.get(`${API_BASE}/agent/status${canal ? `?canal=${encodeURIComponent(canal)}` : ''}`);
-
-/** Fetches per-project inventory metrics for the base visibility panel */
-export const fetchBaseSummary = () => axios.get(`${API_BASE}/agent/base-summary`);
 
 /** Fetches extraction history (all canals) */
 export const fetchHistory = () => axios.get(`${API_BASE}/history`);
@@ -55,9 +50,6 @@ export const fetchRelatorio = (canal) => axios.get(`${API_BASE}/relatorio/${enco
 
 /** Sets the active YouTube channel URL */
 export const setChannel = (canal_url, projeto_nome = '') => axios.post(`${API_BASE}/set-channel`, { canal_url, projeto_nome });
-
-/** Removes the currently configured channel */
-export const removeChannel = () => axios.post(`${API_BASE}/set-channel`, { canal_url: '' });
 
 /** Fetches channel coverage map (titles + topics) without downloading transcriptions */
 export const getCanalInfo = (url) => axios.get(`${API_BASE}/canal-info`, { params: { url } });
@@ -106,9 +98,6 @@ export const listarFontes = () => axios.get(`${API_BASE}/fontes`);
 /** Starts a search + download + save on the given source for the given project */
 export const buscarFonte = (fonteId, query, max_resultados, projeto_nome, data_inicio = '', data_fim = '', autor = '', subfontes = []) =>
   axios.post(`${API_BASE}/fontes/${fonteId}/search`, { query, max_resultados, projeto_nome, data_inicio, data_fim, autor, subfontes });
-
-/** Cancels an in-progress search on the given source */
-export const cancelarFonte = (fonteId) => axios.post(`${API_BASE}/fontes/${fonteId}/cancel`);
 
 /** Polls the status of an in-progress search on the given source */
 export const statusFonte = (fonteId) => axios.get(`${API_BASE}/fontes/${fonteId}/status`);
@@ -284,21 +273,7 @@ export const importarBaseCompartilhavel = (arquivo) => {
 
 /** Opens a local folder in Windows Explorer */
 export const openFolder = (name, prefixo = '') =>
-  axios.get(`${API_BASE}/open-folder?name=${name}${prefixo ? `&prefixo=${prefixo}` : ''}`);
-
-// ─── Exports (Pro) ────────────────────────────────────────────────────────────
-
-/** Downloads the full knowledge base as a ZIP file */
-export const exportBase = () =>
-  fetch(`${API_BASE}/export/base`, { method: 'POST' });
-
-/** Downloads chat history for a project as Markdown */
-export const exportHistorico = (projeto_nome = '') =>
-  fetch(`${API_BASE}/export/historico`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ projeto_nome }),
-  });
+  axios.get(`${API_BASE}${enderecoAbrirPasta(name, prefixo)}`);
 
 // ─── Modo Estudo ──────────────────────────────────────────────────────────────
 
@@ -356,14 +331,8 @@ export const exportFlashcardsAnki = (projeto_nome) => fetch(`${API_BASE}/export/
 /** Verifica se o TTS local está disponível nesta instalação */
 export const ttsStatus = () => axios.get(`${API_BASE}/agent/tts/status`);
 
-/** Sintetiza texto em áudio WAV — retorna Blob para tocar via <audio>.
- *  Timeout generoso (5min, mesmo usado em gerarEstudo): Pocket TTS é CPU-only
- *  e local — medido ao vivo em ~79s pra um resumo de 3.2k chars, 60s não bastava. */
-export const ttsSintetizar = (texto) =>
-  axios.post(`${API_BASE}/agent/tts`, { texto }, { responseType: 'blob', timeout: 300000 });
-
 /** Gera (ou serve do cache já persistido) o áudio TTS de um artefato de Estudo salvo.
- *  Mesmo timeout generoso de ttsSintetizar — primeira chamada sintetiza de verdade,
+ *  Timeout de 5 min: a primeira chamada sintetiza de verdade (TTS local, só CPU),
  *  as seguintes servem o .wav já salvo em disco (rápido). */
 export const gerarAudioArtefato = (projeto_nome, artefato_id) =>
   axios.post(`${API_BASE}/agent/study/artefato/${encodeURIComponent(projeto_nome)}/${encodeURIComponent(artefato_id)}/audio`,

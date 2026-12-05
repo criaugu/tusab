@@ -44,7 +44,6 @@ Corpo canônico: `bg-[#0C1122] border-white/15` (dark) / `bg-white border-slate-
 | QueueManagerModal | modals/ | Lista reordenável da fila |
 | CancelQueueModal | modals/ | Confirmação destrutiva (padrão danger) |
 | ResetModal | modals/ | Confirmação destrutiva com digitação de confirmação |
-| ProHintModal / ProSnackbar | modals/, shared/ | Upsell Pro |
 | UpdateSuccessModal | modals/ | Pós-update com versão + link de novidades |
 | AlterarPerfilModal | shared/ | Troca de perfil |
 | AprofundarModal | shared/ | Sumarização LLM com progresso em tempo real |

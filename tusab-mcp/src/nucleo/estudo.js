@@ -617,9 +617,14 @@ export function revisarCard(raiz, corpo, { hoje } = {}) {
   if (typeof q !== 'number' || !Number.isInteger(q) || q < 0 || q > 5) throw new ErroValidacao(t('qualidade deve ser um inteiro de 0 a 5.'));
   const prefixo = prefixoProjeto(projetoNome);
   if (!prefixo) return { error: true, message: t('Projeto não especificado.') };
+  const dir = dirProjeto(raiz, prefixo);
+  if (!dentroDe(caminhos(raiz).neural, dir) || !fs.existsSync(dir)) {
+    return { error: true, message: t('Projeto \'{nome}\' não encontrado. Use um projeto que já existe no Tusab.', { nome: projetoNome }) };
+  }
   const progresso = lerProgresso(raiz, prefixo);
-  const novo = aplicarSm2(progresso[cardId] || {}, q, hoje);
-  progresso[cardId] = novo;
+  const novo = aplicarSm2(Object.hasOwn(progresso, cardId) ? progresso[cardId] : {}, q, hoje);
+  // defineProperty: um card_id como "__proto__" vira campo do arquivo, não o protótipo do objeto
+  Object.defineProperty(progresso, cardId, { value: novo, enumerable: true, writable: true, configurable: true });
   fs.mkdirSync(dirGestao(raiz, prefixo), { recursive: true });
   salvarJson(caminhoProgresso(raiz, prefixo), progresso, 2);
   return { ok: true, card_id: cardId, ...novo };

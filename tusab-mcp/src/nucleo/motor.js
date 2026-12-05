@@ -293,7 +293,8 @@ export class Motor {
       }
 
       const proximo = this.fila.shift();
-      this._salvarFila();
+      // Fora do try acima: uma falha aqui derrubaria o processo inteiro (e a conexão com a IA).
+      try { this._salvarFila(); } catch (e) { this.log(t('⚠️ Fila de extração não gravada: {message}', { message: e.message })); }
       if (!proximo) {
         this._relogioOcioso = setTimeout(() => {
           if (!this.is_running) { this.stats.status = 'Ocioso'; this.stats.progress = 0; }

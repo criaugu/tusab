@@ -142,7 +142,7 @@ function decodificarEntidades(s) {
   return String(s).replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
     if (e[0] === '#') {
       const n = e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
-      return Number.isFinite(n) ? String.fromCodePoint(n) : m;
+      return Number.isFinite(n) && n <= 0x10ffff ? String.fromCodePoint(n) : m;
     }
     return nomes[e.toLowerCase()] ?? m;
   });
@@ -340,6 +340,26 @@ O conteúdo não foi transcrito pelo Tusab. `
 
 const AGENTE_WEB = 'TusabBot/1.0 (+local personal knowledge tool; respects robots.txt)';
 
+/**
+ * A regra do robots.txt vale para o caminho? `*` é qualquer sequência e `$` no fim prende ao fim do caminho.
+ * Sem expressão regular: cada pedaço é procurado uma vez (tempo linear), então uma regra hostil, com muitos `*`,
+ * não trava o Tusab.
+ */
+function casaRegraRobots(regra, caminho) {
+  const ancorada = regra.endsWith('$');
+  const pedacos = (ancorada ? regra.slice(0, -1) : regra).split('*');
+  if (!caminho.startsWith(pedacos[0])) return false;
+  if (pedacos.length === 1) return !ancorada || caminho.length === pedacos[0].length;
+  let pos = pedacos[0].length;
+  for (const pedaco of pedacos.slice(1, -1)) {
+    const achou = caminho.indexOf(pedaco, pos);
+    if (achou < 0) return false;
+    pos = achou + pedaco.length;
+  }
+  const ultimo = pedacos.at(-1);
+  return ancorada ? caminho.length - ultimo.length >= pos && caminho.endsWith(ultimo) : caminho.indexOf(ultimo, pos) >= 0;
+}
+
 /** robots.txt: grupos por User-agent, Allow/Disallow com a regra mais longa vencendo. */
 export function permitidoPorRobots(robots, agente, caminho) {
   const grupos = [];
@@ -366,23 +386,85 @@ export function permitidoPorRobots(robots, agente, caminho) {
   let melhor = null;
   for (const r of grupo.regras) {
     if (!r.caminho) continue;
-    const padrao = new RegExp(`^${r.caminho.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*').replace(/\\\$$/, '$')}`);
-    if (padrao.test(caminho) && (!melhor || r.caminho.length > melhor.caminho.length || (r.caminho.length === melhor.caminho.length && r.permitir))) melhor = r;
+    if (casaRegraRobots(r.caminho, caminho) &&(!melhor || r.caminho.length > melhor.caminho.length || (r.caminho.length === melhor.caminho.length && r.permitir))) melhor = r;
   }
   return melhor ? melhor.permitir : true;
+}
+
+// Leitura do HTML sem expressões do tipo "<x[\s\S]*?</x>": elas recomeçavam a cada abertura sem fechamento e,
+// numa página hostil (milhares de "<script" soltos), levavam minutos, com o Tusab inteiro parado. Aqui cada busca
+// só anda para a frente; o resultado é o mesmo das expressões antigas.
+
+/** Posição de `padrao` (RegExp com flag g) a partir de `de`, ou -1. */
+function posicao(h, padrao, de) {
+  padrao.lastIndex = de;
+  const m = padrao.exec(h);
+  return m ? m.index : -1;
+}
+
+/** Primeiro trecho `<nome …>…</nome>` (sem diferenciar maiúsculas), ou null. */
+function primeiroBloco(h, nome) {
+  const ini = posicao(h, new RegExp(`<${nome}\\b`, 'gi'), 0);
+  if (ini < 0) return null;
+  const fim = posicao(h, new RegExp(`</${nome}>`, 'gi'), ini + nome.length + 1);
+  return fim < 0 ? null : h.slice(ini, fim + nome.length + 3);
+}
+
+/** Troca por um espaço cada bloco `<nome …>…</nome>` dos nomes dados; abertura sem fechamento fica. */
+function semBlocos(h, nomes) {
+  const abertura = new RegExp(`<(${nomes.join('|')})\\b`, 'gi');
+  const semFechamento = new Set();
+  let saida = '';
+  let copiado = 0;
+  for (let m = abertura.exec(h); m; m = abertura.exec(h)) {
+    const nome = m[1].toLowerCase();
+    if (semFechamento.has(nome)) continue;
+    const fim = posicao(h, new RegExp(`</${nome}>`, 'gi'), m.index + m[0].length);
+    if (fim < 0) { semFechamento.add(nome); abertura.lastIndex = m.index + m[0].length; continue; }
+    saida += `${h.slice(copiado, m.index)} `;
+    copiado = fim + nome.length + 3;
+    abertura.lastIndex = copiado;
+  }
+  return saida + h.slice(copiado);
+}
+
+function semComentarios(h) {
+  let saida = '';
+  let copiado = 0;
+  for (let ini = h.indexOf('<!--'); ini >= 0; ini = h.indexOf('<!--', copiado)) {
+    const fim = h.indexOf('-->', ini + 4);
+    if (fim < 0) break;
+    saida += `${h.slice(copiado, ini)} `;
+    copiado = fim + 3;
+  }
+  return saida + h.slice(copiado);
+}
+
+/** Título da página: og:title (no primeiro <meta> de cada trecho sem ">") ou <title>. */
+function tituloDaPagina(h) {
+  const meta = /<meta/gi;
+  const og = /^<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i;
+  for (let m = meta.exec(h); m; m = meta.exec(h)) {
+    const fimTag = h.indexOf('>', m.index);
+    if (fimTag - m.index > 20_000) { meta.lastIndex = fimTag; continue; } // tag absurda: não é título
+    // Um <meta> mais adiante, antes do mesmo ">", só casaria se este casasse: basta conferir o primeiro.
+    const achado = og.exec(fimTag < 0 ? h.slice(m.index) : h.slice(m.index, fimTag) + h.slice(fimTag).match(/^[^"']*/)[0]);
+    if (achado) return achado[1];
+    if (fimTag < 0) break;
+    meta.lastIndex = fimTag;
+  }
+  const ini = posicao(h, /<title/gi, 0);
+  const abre = ini < 0 ? -1 : h.indexOf('>', ini);
+  const fim = abre < 0 ? -1 : posicao(h, /<\/title>/gi, abre + 1);
+  return fim < 0 ? '' : h.slice(abre + 1, fim);
 }
 
 /** Texto principal de uma página HTML estática (sem JavaScript). */
 export function extrairConteudoHtml(html) {
   let h = String(html);
-  const titulo = decodificarEntidades(
-    (h.match(/<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']+)/i)?.[1])
-    || (h.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]) || '',
-  ).replace(/\s+/g, ' ').trim();
-  h = h.replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(script|style|noscript|svg|nav|header|footer|aside|form|iframe|template)\b[\s\S]*?<\/\1>/gi, ' ');
-  const principal = h.match(/<article\b[\s\S]*?<\/article>/i)?.[0] || h.match(/<main\b[\s\S]*?<\/main>/i)?.[0]
-    || h.match(/<body\b[\s\S]*?<\/body>/i)?.[0] || h;
+  const titulo = decodificarEntidades(tituloDaPagina(h)).replace(/\s+/g, ' ').trim();
+  h = semBlocos(semComentarios(h), ['script', 'style', 'noscript', 'svg', 'nav', 'header', 'footer', 'aside', 'form', 'iframe', 'template']);
+  const principal = primeiroBloco(h, 'article') || primeiroBloco(h, 'main') || primeiroBloco(h, 'body') || h;
   const texto = decodificarEntidades(principal
     .replace(/<(br|\/p|\/div|\/li|\/h[1-6]|\/tr|\/section|\/blockquote|\/pre)\b[^>]*>/gi, '\n')
     .replace(/<li\b[^>]*>/gi, '\n• ')
@@ -420,35 +502,42 @@ async function exigirEnderecoPublico(u) {
   if (enderecos.some((x) => enderecoInterno(x.address))) recusar();
 }
 
+/**
+ * GET de uma página (ou do robots.txt). Com soInternet, o redirecionamento é seguido à mão, conferindo cada
+ * endereço novo; a resposta final traz em `url` o endereço de onde veio.
+ */
+async function buscarWeb(inicial, soInternet, tempoMs) {
+  const opcoes = { headers: { 'User-Agent': AGENTE_WEB }, signal: AbortSignal.timeout(tempoMs) };
+  if (!soInternet) return fetch(inicial, { ...opcoes, redirect: 'follow' });
+  let u = inicial;
+  for (let pulos = 0; ; pulos += 1) {
+    const resp = await fetch(u, { ...opcoes, redirect: 'manual' });
+    const destino = resp.status >= 300 && resp.status < 400 ? resp.headers.get('location') : null;
+    if (!destino) return resp;
+    if (pulos >= 5) throw new Error(t('A página redireciona vezes demais.'));
+    u = new URL(destino, u);
+    if (!['http:', 'https:'].includes(u.protocol)) throw new Error(t('Informe uma URL válida (começando com http:// ou https://).'));
+    await exigirEnderecoPublico(u);
+  }
+}
+
 export async function extrairPagina(url, { soInternet = false } = {}) {
-  let u = new URL(url);
+  const u = new URL(url);
   if (!['http:', 'https:'].includes(u.protocol)) throw new Error(t('Informe uma URL válida (começando com http:// ou https://).'));
   if (soInternet) await exigirEnderecoPublico(u);
   try {
-    const r = await fetch(`${u.protocol}//${u.host}/robots.txt`, { headers: { 'User-Agent': AGENTE_WEB }, signal: AbortSignal.timeout(10_000) });
+    const r = await buscarWeb(new URL(`${u.protocol}//${u.host}/robots.txt`), soInternet, 10_000);
     if (r.ok && !permitidoPorRobots(await r.text(), AGENTE_WEB, `${u.pathname}${u.search}`)) {
       const e = new Error(t('robots.txt de {host} não permite acesso automatizado a esta página.', { host: u.host }));
       e.esperado = true;
+      e.robots = true;
       throw e;
     }
   } catch (e) {
-    if (e.esperado) throw e; // robots.txt inacessível = permitido (mesmo padrão do RobotFileParser)
+    // robots.txt inacessível (ou que redireciona para fora da internet) = permitido, como o RobotFileParser
+    if (e.robots) throw e;
   }
-  let resp;
-  if (!soInternet) {
-    resp = await fetch(u, { headers: { 'User-Agent': AGENTE_WEB }, redirect: 'follow', signal: AbortSignal.timeout(30_000) });
-  } else {
-    // redirecionamento seguido à mão, conferindo cada endereço novo
-    for (let pulos = 0; ; pulos += 1) {
-      resp = await fetch(u, { headers: { 'User-Agent': AGENTE_WEB }, redirect: 'manual', signal: AbortSignal.timeout(30_000) });
-      const destino = resp.status >= 300 && resp.status < 400 ? resp.headers.get('location') : null;
-      if (!destino) break;
-      if (pulos >= 5) throw new Error(t('A página redireciona vezes demais.'));
-      u = new URL(destino, u);
-      if (!['http:', 'https:'].includes(u.protocol)) throw new Error(t('Informe uma URL válida (começando com http:// ou https://).'));
-      await exigirEnderecoPublico(u);
-    }
-  }
+  const resp = await buscarWeb(u, soInternet, 30_000);
   if (!resp.ok) throw new Error(t('A página respondeu com erro HTTP {status}.', { status: resp.status }));
   const { titulo, texto } = extrairConteudoHtml(await resp.text());
   if (!texto.trim()) {

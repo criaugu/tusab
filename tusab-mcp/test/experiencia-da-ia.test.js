@@ -124,6 +124,15 @@ test('revisão: sem projeto, cards de todos os projetos intercalados; o card err
 
     const um = texto(await cliente.callTool({ name: 'tusab_revisao_hoje', arguments: { projeto: 'Historia' } }));
     assert.ok(!/· projeto/.test(um), 'com projeto, a lista não repete o nome em cada card');
+
+    // Achado de 04/12/2026: nota em projeto que não existe respondia "Registrado" e criava a pasta do projeto
+    // (que aparecia na tela e na lista de projetos); card_id "__proto__" respondia "Registrado" sem guardar nada.
+    const fantasma = await cliente.callTool({ name: 'tusab_registrar_revisao', arguments: { projeto: 'Nao Existe', card_id: id, qualidade: 4 } });
+    assert.equal(fantasma.isError, true, texto(fantasma));
+    assert.ok(!fs.existsSync(path.join(tusab.raiz, 'data', 'neural', 'Nao_Existe')), 'criou a pasta de um projeto fantasma');
+    const proto = await cliente.callTool({ name: 'tusab_registrar_revisao', arguments: { projeto: 'Historia', card_id: '__proto__', qualidade: 4 } });
+    const progresso = JSON.parse(fs.readFileSync(path.join(tusab.raiz, 'data', 'neural', 'Historia', 'management', 'flashcards_progresso.json'), 'utf8'));
+    assert.ok(proto.isError === true || Object.hasOwn(progresso, '__proto__'), `disse "${texto(proto)}" e não guardou`);
   } finally {
     await fechar();
   }

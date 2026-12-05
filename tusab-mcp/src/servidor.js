@@ -497,8 +497,10 @@ export function criarServidor(tusab, { painel = new Painel(tusab, { versao: VERS
       }
       if (ext === '.pdf') {
         const [de, ate] = (paginas || '1').split('-').map(Number);
+        if (de < 1 || (ate !== undefined && ate < de)) return erro(t('Páginas inválidas: use "3" ou "2-4", começando da página 1.'));
         const fim = Math.min(ate || de, de + 9);
         const { paginas: lidas, total } = await lerPaginasPdf(fs.readFileSync(o.caminho), { de, ate: fim });
+        if (de > total) return erro(t('O PDF tem {total} página(s); peça páginas de 1 a {total}.', { total }));
         if (!lidas.length) {
           return texto(`${cab}\n${t('O PDF tem {total} página(s) e as páginas {de}-{fim} não têm texto selecionável (provavelmente digitalizadas). Peça ao usuário para anexar o PDF na conversa para você ver as imagens.', { total, de, fim })}`);
         }

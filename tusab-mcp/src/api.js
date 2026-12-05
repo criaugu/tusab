@@ -21,7 +21,7 @@ import {
   revisarCard, ttsIndisponivel,
 } from './nucleo/estudo.js';
 import {
-  exportarBase, exportarBaseCompartilhavel, exportarRelatorioPdf, exportarTabelaVideos, importarBaseCompartilhavel,
+  disposicao, exportarBase, exportarBaseCompartilhavel, exportarRelatorioPdf, exportarTabelaVideos, importarBaseCompartilhavel,
   statusSomenteLeitura,
 } from './nucleo/exportar.js';
 import { ErroValidacao as ErroValidacaoFontes } from './fontes/servico.js';
@@ -114,7 +114,7 @@ async function rotaEstudo(tusab, metodo, caminho, json) {
         status: 200,
         corpo: r.download.conteudo,
         tipo: r.download.tipo,
-        cabecalhos: { 'Content-Disposition': `attachment; filename="${r.download.nome}"` },
+        cabecalhos: { 'Content-Disposition': disposicao(r.download.nome, true) },
       };
     }
     if ((m = caminho.match(/^\/agent\/study\/([^/]+)$/))) return ok(lerEstudo(raiz, dec(m[1])));
@@ -223,6 +223,7 @@ export async function atenderApi(tusab, metodo, caminho, query, lerCorpo) {
       return ok(limparHistorico(raiz, prefixos || []));
     }
     case 'DELETE /reset-total': {
+      motor.fila = []; // senão o motor passa ao próximo canal da fila em vez de parar
       if (motor.is_running) motor.cancelarExtracao();
       await motor.execucao;
       const r = resetTotal(raiz);
