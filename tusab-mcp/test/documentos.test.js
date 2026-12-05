@@ -9,7 +9,7 @@ import PDFDocument from 'pdfkit';
 import writeXlsxFile from 'write-excel-file/node';
 import { zipSync, strToU8 } from 'fflate';
 import {
-  detectarFormatoEspecial, extrairConteudoHtml, extrairTextoDeArquivo, permitidoPorRobots, processarFormatoEspecial,
+  detectarFormatoEspecial, extrairConteudoHtml, extrairPagina, extrairTextoDeArquivo, permitidoPorRobots, processarFormatoEspecial,
 } from '../src/nucleo/documentos.js';
 import { Tusab } from '../src/nucleo/tusab.js';
 import { Painel } from '../src/painel.js';
@@ -107,6 +107,78 @@ test('robots.txt e extração de HTML', () => {
   const { titulo, texto } = extrairConteudoHtml('<html><head><title>Notícia &amp; Ciência</title><script>x()</script></head><body><nav>Menu Home Sobre Contato</nav><article><h1>Título da matéria</h1><p>Primeiro parágrafo com várias palavras aqui.</p><p>Segundo&nbsp;parágrafo do texto principal.</p></article><footer>Rodapé com links do site</footer></body></html>');
   assert.equal(titulo, 'Notícia & Ciência');
   assert.equal(texto, 'Título da matéria\nPrimeiro parágrafo com várias palavras aqui.\nSegundo parágrafo do texto principal.');
+});
+
+test('robots.txt: curinga * e âncora $ como antes', () => {
+  const robots = 'User-agent: *\nDisallow: /*.pdf$\nDisallow: /busca*resultado\nAllow: /busca*resultado/publico';
+  assert.equal(permitidoPorRobots(robots, 'TusabBot/1.0', '/docs/a.pdf'), false);
+  assert.equal(permitidoPorRobots(robots, 'TusabBot/1.0', '/docs/a.pdf?x=1'), true, '$ ancora no fim do caminho');
+  assert.equal(permitidoPorRobots(robots, 'TusabBot/1.0', '/busca?q=1&resultado=2'), false);
+  assert.equal(permitidoPorRobots(robots, 'TusabBot/1.0', '/busca/resultado/publico/1'), true, 'regra mais longa vence');
+  assert.equal(permitidoPorRobots(robots, 'TusabBot/1.0', '/buscar'), true);
+  assert.equal(permitidoPorRobots('User-agent: *\nDisallow: /a.b', 'TusabBot/1.0', '/aXb'), true, 'ponto é literal');
+});
+
+// Achado de 04/12/2026: cada * virava .* numa expressão regular. Uma regra hostil (muitos * e um final que
+// não casa) levava minutos para ser conferida e travava o Tusab inteiro (tela e todas as IAs ligadas).
+test('robots.txt hostil não trava o Tusab', () => {
+  const robots = `User-agent: *\nDisallow: /${'a*'.repeat(12)}X`;
+  const inicio = Date.now();
+  assert.equal(permitidoPorRobots(robots, 'TusabBot/1.0', `/${'a'.repeat(60)}`), true);
+  assert.ok(Date.now() - inicio < 500, `levou ${Date.now() - inicio} ms`);
+});
+
+// Achado de 04/12/2026: a leitura do HTML levava tempo quadrático com tags abertas e nunca fechadas
+// (400 KB de "<script " levavam vários segundos; 3 MB, minutos), com o Tusab parado enquanto isso.
+test('página hostil (tags sem fechamento) é lida rápido e o texto continua certo', () => {
+  for (const sobra of ['<script '.repeat(50_000), '<!--'.repeat(100_000), '<title>'.repeat(60_000), '<meta '.repeat(70_000)]) {
+    const inicio = Date.now();
+    const { texto } = extrairConteudoHtml(`<body><p>Um parágrafo com palavras suficientes.</p>${sobra}</body>`);
+    assert.ok(Date.now() - inicio < 1000, `${sobra.slice(0, 8)}: levou ${Date.now() - inicio} ms`);
+    assert.match(texto, /^Um parágrafo com palavras suficientes\./);
+  }
+});
+
+test('entidade HTML fora do Unicode não derruba a leitura da página', () => {
+  const { texto } = extrairConteudoHtml('<body><p>Texto com &#99999999; e &#x110000; no meio da frase.</p></body>');
+  assert.match(texto, /Texto com .* no meio da frase\./);
+});
+
+// Achado de 04/12/2026: o pedido do robots.txt seguia redirecionamento sem conferir o destino. Um site da internet
+// podia mandar o Tusab bater num endereço da rede interna ou do próprio computador (a regra "só páginas da
+// internet" valia para a página, não para o robots.txt).
+test('página pela IA: robots.txt que redireciona para a rede interna não é seguido', async () => {
+  const dnsP = (await import('node:dns/promises')).default;
+  const dnsCb = (await import('node:dns')).default;
+  const internos = [];
+  const interno = http.createServer((req, res) => { internos.push(req.url); res.end('User-agent: *\nDisallow:\n'); }).listen(0, '127.0.0.1');
+  await new Promise((r) => interno.once('listening', r));
+  const atacante = http.createServer((req, res) => {
+    if (req.url === '/robots.txt') {
+      res.writeHead(302, { location: `http://127.0.0.1:${interno.address().port}/admin?via=robots` });
+      return res.end();
+    }
+    return res.end('<html><title>Página</title><body><p>um dois tres quatro cinco</p></body></html>');
+  }).listen(0, '127.0.0.1');
+  await new Promise((r) => atacante.once('listening', r));
+  // "publico.test": a conferência de endereço vê um IP da internet; a conexão de verdade vai ao servidor do teste.
+  const [origP, origCb] = [dnsP.lookup, dnsCb.lookup];
+  dnsP.lookup = async (h, o) => (h === 'publico.test' ? [{ address: '93.184.216.34', family: 4 }] : origP(h, o));
+  dnsCb.lookup = (h, o, cb) => {
+    if (typeof o === 'function') { cb = o; o = {}; }
+    if (h !== 'publico.test') return origCb(h, o, cb);
+    return o?.all ? cb(null, [{ address: '127.0.0.1', family: 4 }]) : cb(null, '127.0.0.1', 4);
+  };
+  try {
+    const r = await extrairPagina(`http://publico.test:${atacante.address().port}/pagina`, { soInternet: true });
+    assert.match(r.texto, /um dois tres/);
+    assert.deepEqual(internos, [], 'o Tusab foi levado a um endereço interno');
+  } finally {
+    dnsP.lookup = origP;
+    dnsCb.lookup = origCb;
+    interno.close();
+    atacante.close();
+  }
 });
 
 // ── Pela API do painel, como a interface do desktop chama ────────────────────

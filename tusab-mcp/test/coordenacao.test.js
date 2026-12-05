@@ -50,6 +50,20 @@ test('eleição: registro corrompido não trava a base', async () => {
   c.sair();
 });
 
+// Achado de 04/12/2026: o principal cria o registro (vazio) e só depois grava o conteúdo. Quem lia nesse
+// instante achava o registro inválido e o apagava; os dois processos viravam principal e mexiam na mesma base.
+test('eleição: registro que o outro processo ainda está gravando não é apagado', async () => {
+  const raiz = temp('gravando');
+  const arquivo = arquivoPrincipal(raiz);
+  fs.mkdirSync(path.dirname(arquivo), { recursive: true });
+  const fd = fs.openSync(arquivo, 'wx'); // como o writeFileSync(..., { flag: 'wx' }) do outro processo
+  const outro = { pid: process.pid, id: 'outro-processo', versao: '9.9.9', desde: new Date().toISOString(), porta: 1, chave: 'x' };
+  setTimeout(() => { fs.writeSync(fd, JSON.stringify(outro)); fs.closeSync(fd); }, 60);
+  const c = new Coordenacao(raiz, '9.9.9');
+  assert.equal(await c.eleger(), false, 'virou principal com outro principal no meio da gravação');
+  assert.equal(JSON.parse(fs.readFileSync(arquivo, 'utf8')).id, 'outro-processo');
+});
+
 function abrirIa(raiz, nome) {
   const cliente = new Client({ name: nome, version: '1.0' });
   const transporte = new StdioClientTransport({

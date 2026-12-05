@@ -488,16 +488,6 @@ export function quote(texto, safe = '/') {
   return s;
 }
 
-/** Lê um caminho aninhado como .get("a", {}).get("b", ...) do Python, tolerante a null. */
-export function obterCampo(obj, ...chaves) {
-  let atual = obj;
-  for (const k of chaves) {
-    if (atual === null || atual === undefined || typeof atual !== 'object') return undefined;
-    atual = atual[k];
-  }
-  return atual;
-}
-
 /** `x or y` do Python: valores "falsos" incluem "", 0, [], {} e null. */
 export function ou(...valores) {
   for (const v of valores.slice(0, -1)) if (verdadeiro(v)) return v;

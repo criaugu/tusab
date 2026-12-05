@@ -2,7 +2,7 @@
 
 Caderno de estudo e pesquisa para o Claude e outras IAs. É um **conector local** (servidor MCP) que mantém a base de conhecimento do usuário **no computador dele** e entrega à IA só os trechos certos, **com citação**: o vídeo e o minuto, ou a página do PDF.
 
-Tecnicamente, é um servidor [MCP](https://modelcontextprotocol.io) local em Node.js (`tusab-mcp/`, versão 2.0.0). A ferramenta de IA inicia o processo no próprio computador; ele extrai transcrições do YouTube, lê documentos e busca em fontes públicas, indexa tudo numa pasta local (SQLite FTS5), responde à IA por 15 ferramentas MCP e serve uma tela no navegador em `http://127.0.0.1:<porta>`. Nada passa por servidor da CriAugu: só os trechos consultados vão para a IA que o usuário escolheu.
+Tecnicamente, é um servidor [MCP](https://modelcontextprotocol.io) local em Node.js (`tusab-mcp/`, versão 2.0.0). A ferramenta de IA inicia o processo no próprio computador; ele extrai transcrições do YouTube, lê documentos e busca em fontes públicas, indexa tudo numa pasta local (SQLite FTS5), responde à IA por 17 ferramentas MCP e serve uma tela no navegador em `http://127.0.0.1:<porta>`. Nada passa por servidor da CriAugu: só os trechos consultados vão para a IA que o usuário escolheu.
 
 **Documentação:** https://tusab.solutions/
 
@@ -12,7 +12,7 @@ Tecnicamente, é um servidor [MCP](https://modelcontextprotocol.io) local em Nod
 - **Extração do YouTube** no IP do usuário (canal, playlist ou vídeo), com fila, pausa e atualização automática de canais, usando o yt-dlp oficial (baixado com conferência SHA-256 se não houver).
 - **Documentos:** PDF, Word, Excel, CSV, TXT/Markdown, FHIR e páginas web (respeitando `robots.txt`), com os originais guardados.
 - **70 fontes públicas** em 11 áreas (artigos, teses, legislação, jurisprudência, dados abertos), sem cadastro nem chave de API.
-- **Biblioteca de Prompts:** 21 prompts prontos no menu "+" do Claude e na tela, com regras fixas de busca e citação, e prompts próprios do usuário.
+- **Biblioteca de Prompts:** 87 prompts prontos e 6 trilhas de estudo, no menu "+" do Claude e na tela, com regras fixas de busca e citação, e prompts próprios do usuário.
 - **Memória de estudo:** a IA gera flashcards e resumos; o Tusab guarda e faz a revisão espaçada (SM-2).
 - **Exportar/importar** `.tusab`, zip da base, tabela de vídeos (XLSX) e relatório em PDF.
 - **Três idiomas** (pt, en, es) e estimativa local de economia de tokens.
@@ -74,7 +74,7 @@ tusab/
   docs-site/          site de documentação (Docusaurus)
   docs/design-system/ design system da interface
   docs/marca/         script que gera o ícone quadrado a partir do logo
-  .github/workflows/  CI (testes no Windows, macOS e Linux; acessibilidade) e release do .mcpb
+  .github/workflows/  CI (testes no Windows e no Linux, macOS uma vez por semana; acessibilidade) e release do .mcpb
 ```
 
 ## Desenvolvimento e testes
@@ -106,7 +106,7 @@ node scripts/gerar-recursos-manifesto.mjs    # mcpb-resources/en-US.json e es-ES
 
 ## App desktop (descontinuado)
 
-Até a 1.0.64 o Tusab era um app desktop (Electron + FastAPI + React) com chat próprio. Ele foi **descontinuado em 19/11/2026**: não recebe mais correções nem atualizações. O código está preservado na etiqueta [`desktop-final`](https://github.com/criaugu/tusab/tree/desktop-final) e as versões 1.0.x continuam nas [releases](https://github.com/criaugu/tusab/releases) só como histórico ([CHANGELOG.md](CHANGELOG.md)). Bases criadas pelo desktop abrem na extensão: basta escolher a pasta de dados dele.
+Até a 1.0.64 o Tusab era um app desktop (Electron + FastAPI + React) com chat próprio. Ele foi **descontinuado em 19/11/2026**: não recebe mais correções nem atualizações. O código está preservado na etiqueta [`desktop-final`](https://github.com/criaugu/tusab/tree/desktop-final) e as versões 1.0.x continuam nas [releases](https://github.com/criaugu/tusab/releases) só como histórico ([CHANGELOG.md](CHANGELOG.md)). Bases criadas pelo desktop abrem no conector local: basta escolher a pasta de dados dele.
 
 ## Licença
 

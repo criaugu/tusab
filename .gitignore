@@ -101,6 +101,7 @@ Apple/
 *.p12
 *.p8
 *.cer
+*.csr
 # Fora do repositório público desde 18/11/2026 (história em criaugu/tusab-docs, instruções de IA no cofre
 # privado criaugu-orquestra): processo com agentes, especificações, material comercial e auditorias
 agents/
@@ -112,6 +113,8 @@ docs/security-audit/
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+AGENTS.md
+GEMINI.md
 
 # gerados por tusab-mcp/scripts/gerar-licencas.mjs no empacotamento
 tusab-mcp/LICENSE

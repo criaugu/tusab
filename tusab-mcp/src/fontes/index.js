@@ -810,10 +810,6 @@ export function listarFontes() {
   return areas;
 }
 
-export function listarTiposConteudo() {
-  return { ...TIPOS_CONTEUDO };
-}
-
 /** Módulo da fonte ({FONTE_META, buscar}) ou null. */
 export function obterFonte(fonteId) {
   return FONTES.get(fonteId) ?? null;
