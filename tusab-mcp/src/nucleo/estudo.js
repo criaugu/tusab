@@ -583,7 +583,7 @@ export function listarItensEstudo(indice, projeto) {
   indice.atualizarSeMudou();
   const linhas = indice.db.selectObjects(`
     SELECT f.id, f.arquivo, f.tipo, f.titulo, (SELECT COUNT(*) FROM trechos t WHERE t.fonte_id = f.id) AS n
-      FROM fontes f WHERE f.projeto = ? ORDER BY f.id`, [prefixo]);
+      FROM fontes f WHERE f.projeto = ? AND f.tipo <> 'estudo' ORDER BY f.id`, [prefixo]);
   if (!linhas.length) return { error: true, message: t('Índice não encontrado para \'{projeto}\'. Indexe a base primeiro.', { projeto }) };
   const agregados = new Map();
   for (const l of linhas) {

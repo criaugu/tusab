@@ -27,7 +27,7 @@ A single list (`tusab-mcp/src/nucleo/prompts.js`) feeds two places:
 
 Default quantities: 8 in the quiz, 7 days in the study plan, 10 in the exam and the quotes, 9 in the exercises. The value given is kept between 1 and 50. The topic is cut at 200 characters and the project name at 120.
 
-Besides these, the `abrir_tusab` shortcut ("Open Tusab") opens the screen. Adding the 20 techniques and the 46 prompts of the third to sixth batches (next sections), the Library has **87 prompts** and **6 trails**. Claude's "+" menu does not show them all: by default, the favorites and the most used (see [Favorites, most used and the "+" menu](#favoritos)).
+Besides these, the `abrir_tusab` shortcut ("Open Tusab") opens the screen. Adding the 20 techniques, the 46 prompts of the third to sixth batches and the 4 for knowledge management (next sections), the Library has **91 prompts** and **6 trails**. Claude's "+" menu does not show them all: by default, the favorites and the most used (see [Favorites, most used and the "+" menu](#favoritos)).
 
 ## Evidence-based techniques (20 prompts)
 
@@ -136,6 +136,17 @@ On 01/12/2026. These prompts were written on 27/11 for Tusab-Nav (the browser ex
 | **Questions in the exam board's style** (`questoes-estilo-banca`) | Practice with questions in the format of the exam you are going to take. | Study | Intermediate | Roediger, H. L.; Karpicke, J. D. (2006). *Test-enhanced learning: Taking memory tests improves long-term retention. Psychological Science, 17(3), 249–255*. |
 | **Vocabulary in context (languages)** (`vocabulario-em-contexto`) | Words from the sources in another language, with the example sentence and the usage. | Study, Teach | Fast | Nation, I. S. P. (2001). *Learning Vocabulary in Another Language. Cambridge University Press*. |
 
+## Capture what I know: knowledge management (4 prompts)
+
+On 08/12/2026. The content of these is the person, not only the sources: the AI interviews, shows the draft and, with the user's yes, saves it as a note (`tusab_salvar_nota`). Before asking, it searches what the base and the notes already have, so it does not ask about what is already recorded. That is why they do not carry the fixed rule "use only the excerpts" and name the tools in the request itself.
+
+| Prompt | What it does | For | Model | Basis |
+|---|---|---|---|---|
+| **Interview: what I know** (`entrevista-especialista`) | The AI interviews you about a real case and saves your knowledge as a note. | Work, Research, Teach | Intermediate | Klein, G. A.; Calderwood, R.; MacGregor, D. (1989). *Critical decision method for eliciting knowledge. IEEE Transactions on Systems, Man, and Cybernetics, 19(3), 462–472*. |
+| **Decision record** (`registro-decisao`) | Context, options, decision, consequences and what would change your mind; replaces the earlier decision, if any. | Work, Research | Intermediate | Nygard, M. (2011). *Documenting Architecture Decisions*. Cognitect (blog). |
+| **Lessons learned** (`licoes-aprendidas`) | After-action review in four questions, saved as a lesson. | Work, Teach, Study | Fast | U.S. Department of the Army (1993). *A Leader's Guide to After-Action Reviews (TC 25-20)*. |
+| **What I already thought about it** (`o-que-ja-pensei`) | Starts from the concept map (`tusab_mapa`) and brings your notes together with the sources: what you think today, what changed, where you disagree with the sources and what you cite but never defined. | Work, Research, Study, Teach | Intermediate | Nonaka, I.; Takeuchi, H. (1995). *The Knowledge-Creating Company. Oxford University Press*. |
+
 ## Trails: prompts in sequence {#trilhas}
 
 A trail chains prompts from the Library and **saves the step of each project** (`data/config/trilhas.json`), with the topic chosen at the start. The result of each step goes to Materials, like any prompt. Code: `tusab-mcp/src/nucleo/trilhas.js`.
@@ -154,7 +165,7 @@ A trail chains prompts from the Library and **saves the step of each project** (
 
 ## Favorites, most used and the "+" menu {#favoritos}
 
-With 87 prompts, the Claude "+" menu would be long. By default it shows:
+With 91 prompts, the Claude "+" menu would be long. By default it shows:
 
 - the **favorites** (the star on each Library card);
 - the **8 most used** (each copy on the screen and each pick in the "+" menu counts as a use; the copy for a browser AI does not count again);

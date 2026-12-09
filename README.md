@@ -2,7 +2,7 @@
 
 Caderno de estudo e pesquisa para o Claude e outras IAs. É um **conector local** (servidor MCP) que mantém a base de conhecimento do usuário **no computador dele** e entrega à IA só os trechos certos, **com citação**: o vídeo e o minuto, ou a página do PDF.
 
-Tecnicamente, é um servidor [MCP](https://modelcontextprotocol.io) local em Node.js (`tusab-mcp/`, versão 2.0.0). A ferramenta de IA inicia o processo no próprio computador; ele extrai transcrições do YouTube, lê documentos e busca em fontes públicas, indexa tudo numa pasta local (SQLite FTS5), responde à IA por 17 ferramentas MCP e serve uma tela no navegador em `http://127.0.0.1:<porta>`. Nada passa por servidor da CriAugu: só os trechos consultados vão para a IA que o usuário escolheu.
+Tecnicamente, é um servidor [MCP](https://modelcontextprotocol.io) local em Node.js (`tusab-mcp/`, versão 2.0.0). A ferramenta de IA inicia o processo no próprio computador; ele extrai transcrições do YouTube, lê documentos e busca em fontes públicas, indexa tudo numa pasta local (SQLite FTS5), responde à IA por 19 ferramentas MCP e serve uma tela no navegador em `http://127.0.0.1:<porta>`. Nada passa por servidor da CriAugu: só os trechos consultados vão para a IA que o usuário escolheu.
 
 **Documentação:** https://tusab.solutions/
 

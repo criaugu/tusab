@@ -24,6 +24,8 @@ import { t } from './idioma.js';
 export const FORMATO_TUSAB = 'tusab-base';
 export const VERSAO_TUSAB = 1;
 const SUBPASTAS_TUSAB = ['youtube', 'documents', 'texts', 'management'];
+// O que a pessoa pensou (notas.js) e o que a IA gerou para ela estudar (estudo.js): só vai junto por escolha explícita.
+const SUBPASTAS_PESSOAIS = ['notas', 'estudo'];
 
 // Limites da importação (o desktop não tem nenhum: aqui são a proteção contra zip-bomba).
 export const TAMANHO_MAX_TUSAB = 512 * 1024 * 1024; //       arquivo enviado (compactado)
@@ -314,10 +316,12 @@ function pastaLance(raiz, projeto) {
 const ehOriginal = (arquivo) => arquivo.split(/[\\/]/).includes('originais');
 
 /**
+ * comNotas: as notas do usuário (notas/) e o material de estudo (estudo/) também só vão junto por escolha: são o
+ * que a pessoa pensou, não as fontes.
  * comOriginais: os arquivos originais (documents/originais/) só vão junto por escolha
  * explícita — fotos e PDFs podem conter dados pessoais e metadados (parecer de segurança).
  */
-export async function exportarBaseCompartilhavel(raiz, projeto, { comOriginais = false } = {}) {
+export async function exportarBaseCompartilhavel(raiz, projeto, { comOriginais = false, comNotas = false } = {}) {
   const nome = String(projeto ?? '').trim();
   if (!nome) return erro(t('Nome do projeto não informado.'));
   const c = caminhos(raiz);
@@ -328,7 +332,7 @@ export async function exportarBaseCompartilhavel(raiz, projeto, { comOriginais =
 
   const entradas = {};
   let chunks = 0;
-  for (const sub of SUBPASTAS_TUSAB) {
+  for (const sub of [...SUBPASTAS_TUSAB, ...(comNotas ? SUBPASTAS_PESSOAIS : [])]) {
     for (const arquivo of arquivosRecursivos(path.join(pastaProj, sub))) {
       if (!comOriginais && ehOriginal(path.relative(pastaProj, arquivo))) continue;
       adicionar(entradas, arquivo, pastaProj, `neural/${nome}/`);
@@ -433,7 +437,7 @@ export function importarBaseCompartilhavel(raiz, { nome, bytes } = {}) {
       const { tipo, partes } = classificarEntrada(f.name);
       if (tipo !== 'neural' && tipo !== 'agent_index') continue;
       const doProjeto = tipo === 'neural'
-        ? partes.length >= 4 && partes[1] === projeto && SUBPASTAS_TUSAB.includes(partes[2])
+        ? partes.length >= 4 && partes[1] === projeto && (SUBPASTAS_TUSAB.includes(partes[2]) || SUBPASTAS_PESSOAIS.includes(partes[2]))
         : partes.length >= 3 && partes[1] === `${projeto}.lancedb`;
       if (!doProjeto || !partes.slice(1).every(segmentoSeguro)) {
         throw new ErroImportacao(t('Arquivo .tusab inválido: contém um caminho não permitido.'));

@@ -235,7 +235,19 @@ export function espacoOcupado(pastaProjetoAbs) {
     }
   };
   visitar(pastaProjetoAbs, false);
-  return { total, originais, texto: total - originais };
+  // Notas do usuário e material de estudo: a tela pergunta se vão junto no .tusab (exportar.js, comNotas).
+  let pessoais = 0;
+  const visitarPessoais = (d) => {
+    let entradas;
+    try { entradas = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entradas) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) visitarPessoais(p);
+      else if (e.isFile()) pessoais += fs.statSync(p).size;
+    }
+  };
+  for (const sub of ['notas', 'estudo']) visitarPessoais(path.join(pastaProjetoAbs, sub));
+  return { total, originais, texto: total - originais, pessoais };
 }
 
 function lerManifesto(p) {
