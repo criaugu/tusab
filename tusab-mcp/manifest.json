@@ -81,6 +81,14 @@
       "description": "Guarda flashcards, post-its ou resumo criados pela IA, para revisar em outras conversas."
     },
     {
+      "name": "tusab_salvar_nota",
+      "description": "Guarda o que o usuário pensa (conclusão, decisão, lição, ideia, pergunta ou conceito) como nota em Markdown neste computador."
+    },
+    {
+      "name": "tusab_mapa",
+      "description": "Mapa de conceitos montado com as notas do usuário: definição dele, notas ligadas e o que as fontes dizem."
+    },
+    {
       "name": "tusab_revisao_hoje",
       "description": "Lista os flashcards que vencem hoje (revisão espaçada)."
     },

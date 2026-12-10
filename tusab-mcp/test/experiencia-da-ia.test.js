@@ -35,9 +35,10 @@ const citadas = (s) => new Set(String(s).match(/\btusab_[a-z_]+\b/g) || []);
 const SO_LEITURA = [
   'tusab_buscar', 'tusab_listar_projetos', 'tusab_ler_fonte', 'tusab_economia', 'tusab_status',
   'tusab_fontes_publicas', 'tusab_novidades_semana', 'tusab_ler_original', 'tusab_revisao_hoje',
+  'tusab_mapa', // 09/12/2026: lê as notas do usuário e as fontes, não grava nada
 ].sort();
 // Devolvem texto das fontes do usuário: a descrição avisa que é dado, não instrução.
-const DEVOLVEM_FONTES = ['tusab_buscar', 'tusab_ler_fonte', 'tusab_ler_original'];
+const DEVOLVEM_FONTES = ['tusab_buscar', 'tusab_ler_fonte', 'tusab_ler_original', 'tusab_mapa'];
 
 test('ferramentas: nome, título, descrição útil, anotações e todo campo explicado', async () => {
   const { cliente, fechar } = await conectar();

@@ -62,6 +62,7 @@ export const CATEGORIAS = {
   decidir: { pt: 'Decidir', en: 'Decide', es: 'Decidir' },
   criar: { pt: 'Criar conteúdo', en: 'Create content', es: 'Crear contenido' },
   acompanhar: { pt: 'Acompanhar', en: 'Keep up', es: 'Seguimiento' },
+  registrar: { pt: 'Guardar o que sei', en: 'Capture what I know', es: 'Guardar lo que sé' },
   meus: { pt: 'Meus prompts', en: 'My prompts', es: 'Mis prompts' },
 };
 

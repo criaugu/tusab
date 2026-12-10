@@ -54,6 +54,14 @@
       "description": "Saves flashcards, sticky notes or a summary created by the AI, to review in other conversations."
     },
     {
+      "name": "tusab_salvar_nota",
+      "description": "Saves what the user thinks (conclusion, decision, lesson, idea, question or concept) as a Markdown note on this computer."
+    },
+    {
+      "name": "tusab_mapa",
+      "description": "Concept map built from the user's notes: the user's definition, linked notes and what the sources say."
+    },
+    {
       "name": "tusab_revisao_hoje",
       "description": "Lists the flashcards due today (spaced repetition)."
     },

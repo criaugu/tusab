@@ -27,7 +27,7 @@ Uma única lista (`tusab-mcp/src/nucleo/prompts.js`) alimenta dois lugares:
 
 Quantidades padrão: 8 no quiz, 7 dias no plano de estudo, 10 na prova e nas citações, 9 nos exercícios. O valor informado fica entre 1 e 50. O tema é cortado em 200 caracteres e o nome do projeto em 120.
 
-Além deles, o atalho `abrir_tusab` ("Abrir o Tusab") abre a tela. Somados às 20 técnicas e aos 46 da terceira à sexta leva (seções seguintes), a Biblioteca tem **87 prompts** e **6 trilhas**. O "+" do Claude não mostra todos: por padrão, os favoritos e os mais usados (ver [Favoritos, mais usados e o menu "+"](#favoritos)).
+Além deles, o atalho `abrir_tusab` ("Abrir o Tusab") abre a tela. Somados às 20 técnicas, aos 46 da terceira à sexta leva e aos 4 de gestão do conhecimento (seções seguintes), a Biblioteca tem **91 prompts** e **6 trilhas**. O "+" do Claude não mostra todos: por padrão, os favoritos e os mais usados (ver [Favoritos, mais usados e o menu "+"](#favoritos)).
 
 ## Técnicas com evidência (20 prompts)
 
@@ -136,6 +136,17 @@ Em 01/12/2026. Estes pedidos foram escritos em 27/11 para o Tusab-Nav (a extens�
 | **Questões no estilo da banca** (`questoes-estilo-banca`) | Treino com questões no formato da prova que você vai fazer. | Estudar | Intermediário | Roediger, H. L.; Karpicke, J. D. (2006). *Test-enhanced learning: Taking memory tests improves long-term retention. Psychological Science, 17(3), 249–255*. |
 | **Vocabulário em contexto (idiomas)** (`vocabulario-em-contexto`) | Palavras das fontes em outro idioma, com a frase de exemplo e o uso. | Estudar, Ensinar | Rápido | Nation, I. S. P. (2001). *Learning Vocabulary in Another Language. Cambridge University Press*. |
 
+## Guardar o que sei: gestão do conhecimento (4 prompts)
+
+Em 08/12/2026. O conteúdo destes é a própria pessoa, não só as fontes: a IA entrevista, mostra o rascunho e, com o sim do usuário, guarda como nota (`tusab_salvar_nota`). Antes de perguntar, ela busca o que a base e as notas já têm, para não perguntar o que já está registrado. Por isso não levam a regra fixa "use só os trechos" e dizem no próprio pedido quais ferramentas usar.
+
+| Prompt | O que faz | Para quê | Modelo | Base |
+|---|---|---|---|---|
+| **Entrevista: o que eu sei** (`entrevista-especialista`) | A IA te entrevista sobre um caso real e guarda o seu conhecimento como nota. | Trabalho, Pesquisar, Ensinar | Intermediário | Klein, G. A.; Calderwood, R.; MacGregor, D. (1989). *Critical decision method for eliciting knowledge. IEEE Transactions on Systems, Man, and Cybernetics, 19(3), 462–472*. |
+| **Registro de decisão** (`registro-decisao`) | Contexto, opções, decisão, consequências e o que faria mudar de ideia; substitui a decisão anterior, se houver. | Trabalho, Pesquisar | Intermediário | Nygard, M. (2011). *Documenting Architecture Decisions*. Cognitect (blog). |
+| **Lições aprendidas** (`licoes-aprendidas`) | Revisão pós-ação em quatro perguntas, guardada como lição. | Trabalho, Ensinar, Estudar | Rápido | U.S. Department of the Army (1993). *A Leader's Guide to After-Action Reviews (TC 25-20)*. |
+| **O que eu já pensei sobre isso** (`o-que-ja-pensei`) | Parte do mapa de conceitos (`tusab_mapa`) e junta as suas notas com as fontes: o que você pensa hoje, o que mudou, onde discorda das fontes e o que você cita mas nunca definiu. | Trabalho, Pesquisar, Estudar, Ensinar | Intermediário | Nonaka, I.; Takeuchi, H. (1995). *The Knowledge-Creating Company. Oxford University Press*. |
+
 ## Trilhas: prompts em sequência {#trilhas}
 
 Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (`data/config/trilhas.json`), com o tema escolhido no começo. O resultado de cada passo fica em Materiais, como qualquer prompt. Código: `tusab-mcp/src/nucleo/trilhas.js`.
@@ -154,7 +165,7 @@ Uma trilha encadeia prompts da Biblioteca e **guarda o passo de cada projeto** (
 
 ## Favoritos, mais usados e o menu "+" {#favoritos}
 
-Com 87 prompts, o "+" do Claude ficaria longo. Por padrão ele mostra:
+Com 91 prompts, o "+" do Claude ficaria longo. Por padrão ele mostra:
 
 - os **favoritos** (a estrela de cada cartão da Biblioteca);
 - os **8 mais usados** (cada cópia na tela e cada escolha no "+" conta um uso; a cópia para IA no navegador não conta de novo);

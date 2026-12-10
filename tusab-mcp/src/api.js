@@ -316,7 +316,10 @@ export async function atenderApi(tusab, metodo, caminho, query, lerCorpo) {
   }
   if (metodo === 'GET' && (m = caminho.match(/^\/export\/base-compartilhavel\/([^/]+)$/))) {
     // ?originais=1: incluir os arquivos originais (desligado por padrão — podem ter dados pessoais).
-    return arquivo(await exportarBaseCompartilhavel(raiz, decodificar(m[1]), { comOriginais: query.get('originais') === '1' }));
+    // ?notas=1: incluir as notas do usuário e o material de estudo (desligado por padrão — é o que a pessoa pensou).
+    return arquivo(await exportarBaseCompartilhavel(raiz, decodificar(m[1]), {
+      comOriginais: query.get('originais') === '1', comNotas: query.get('notas') === '1',
+    }));
   }
   if (metodo === 'GET' && (m = caminho.match(/^\/relatorio\/(.+)$/))) return ok(relatorio(raiz, decodificar(m[1])));
   if (metodo === 'DELETE' && (m = caminho.match(/^\/queue\/item\/(-?\d+)$/))) return ok(motor.filaRemover(Number(m[1])));
