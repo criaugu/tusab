@@ -1,10 +1,11 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Porte de ibge_noticias.py: notícias e releases da Agência IBGE (API de
 // notícias v3), sem chave. Tenta o texto integral da página da notícia; se o
-// site responder com o desafio do Cloudflare, para de insistir e fica com a introdução.
+// site responder com o desafio do Cloudflare, para de insistir e fica com a introdução. O Cloudflare
+// barra o nome TusabBot, mas aceita o User-Agent padrão do Tusab (testado em 02/12/2026).
 
 import {
-  HEADERS_NAVEGADOR, ehErroRequisicao, executarBuscaGenerica, exigirJson, fatiar, htmlParaTexto, limitarMax, obter,
+  ehErroRequisicao, executarBuscaGenerica, exigirJson, fatiar, htmlParaTexto, limitarMax, obter,
   pastaDocumentos, resultadoVazio,
 } from './_base.js';
 
@@ -21,7 +22,7 @@ export const FONTE_META = {
 const API_URL = 'https://servicodados.ibge.gov.br/api/v3/noticias/';
 const MAX_PAGINAS = 5;
 const MAX_CHARS_TEXTO = 200_000;
-const HEADERS_PAGINA = { ...HEADERS_NAVEGADOR, Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' };
+const HEADERS_PAGINA = { Accept: 'text/html,application/xhtml+xml,*/*;q=0.8' }; // User-Agent: o padrão de obter()
 
 /** Corpo da notícia: do elemento com class="texto--single" até a lista de notícias relacionadas. */
 export function trechoIntegral(html) {

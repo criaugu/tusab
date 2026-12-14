@@ -1,6 +1,6 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Atualização automática de canais — porte de tusab_engine/motor/auto_update.py e das
-// rotas /auto-update/* de router_extraction.py.
+// rotas /auto-update/… de router_extraction.py.
 //
 // Configuração por canal: igual ao desktop, em
 //   data/neural/{projeto}/management/{canal}_summary.json → "auto_update": { enabled, frequencia, fontes }

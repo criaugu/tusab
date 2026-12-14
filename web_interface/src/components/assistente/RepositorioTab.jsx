@@ -351,6 +351,7 @@ function RepositorioTab({ darkMode, repositorio, setRepositorio, history, btnFoc
   // Extensão: antes de exportar, perguntar se os arquivos originais vão junto.
   const [exportarPedido, setExportarPedido] = React.useState(null);
   const [exportarOriginais, setExportarOriginais] = React.useState(false);
+  const [exportarNotas, setExportarNotas] = React.useState(false);
   const [importando,     setImportando]     = React.useState(false);
   const [shareSnackbar,  setShareSnackbar]  = React.useState(null);
   const [readonlyMap,    setReadonlyMap]    = React.useState({});
@@ -668,12 +669,12 @@ function RepositorioTab({ darkMode, repositorio, setRepositorio, history, btnFoc
     reload();
   };
 
-  const handleExportar = async (projeto, comOriginais = false) => {
+  const handleExportar = async (projeto, comOriginais = false, comNotas = false) => {
     setExportarPedido(null);
     setExportando(true);
     setShareSnackbar(null);
     try {
-      const res = await exportarBaseCompartilhavel(projeto, comOriginais);
+      const res = await exportarBaseCompartilhavel(projeto, comOriginais, comNotas);
       const url = URL.createObjectURL(res.data);
       const a = document.createElement('a');
       a.href = url;
@@ -1322,7 +1323,9 @@ function RepositorioTab({ darkMode, repositorio, setRepositorio, history, btnFoc
                 <button
                   onClick={e => {
                     e.stopPropagation();
-                    if (MODO_EXTENSAO && canal.espaco?.originais > 0) { setExportarOriginais(false); setExportarPedido(canal); }
+                    if (MODO_EXTENSAO && (canal.espaco?.originais > 0 || canal.espaco?.pessoais > 0)) {
+                      setExportarOriginais(false); setExportarNotas(false); setExportarPedido(canal);
+                    }
                     else handleExportar(canal.nome);
                   }}
                   disabled={exportando}
@@ -1718,6 +1721,7 @@ function RepositorioTab({ darkMode, repositorio, setRepositorio, history, btnFoc
               <h3 className={`text-sm font-bold ${darkMode ? 'text-white' : 'text-slate-800'}`}>{t('ext.repo.exportar_titulo', { projeto: exportarPedido.nome })}</h3>
               <p className={`text-[11px] mt-1 ${darkMode ? 'text-slate-400' : 'text-slate-500'}`}>{t('ext.repo.exportar_texto')}</p>
             </div>
+            {exportarPedido.espaco?.originais > 0 && (<>
             <label className={`flex items-start gap-2.5 text-xs cursor-pointer ${darkMode ? 'text-slate-200' : 'text-slate-700'}`}>
               <input type="checkbox" checked={exportarOriginais} onChange={e => setExportarOriginais(e.target.checked)}
                 aria-describedby="aviso-originais" className="mt-0.5 accent-primary" />
@@ -1726,15 +1730,28 @@ function RepositorioTab({ darkMode, repositorio, setRepositorio, history, btnFoc
             <p id="aviso-originais" className={`text-[11px] rounded-xl px-3 py-2 ${darkMode ? 'bg-amber-500/10 text-amber-300' : 'bg-amber-50 text-amber-800'}`}>
               {t('ext.repo.aviso_originais')}
             </p>
+            </>)}
+            {exportarPedido.espaco?.pessoais > 0 && (<>
+            <label className={`flex items-start gap-2.5 text-xs cursor-pointer ${darkMode ? 'text-slate-200' : 'text-slate-700'}`}>
+              <input type="checkbox" checked={exportarNotas} onChange={e => setExportarNotas(e.target.checked)}
+                aria-describedby="aviso-notas" className="mt-0.5 accent-primary" data-opcao="notas" />
+              <span>{t('ext.repo.incluir_notas')}</span>
+            </label>
+            <p id="aviso-notas" className={`text-[11px] rounded-xl px-3 py-2 ${darkMode ? 'bg-amber-500/10 text-amber-300' : 'bg-amber-50 text-amber-800'}`}>
+              {t('ext.repo.aviso_notas')}
+            </p>
+            </>)}
             <div className="flex gap-2 pt-1">
               <button onClick={() => setExportarPedido(null)}
                 className={`flex-1 py-2 rounded-xl text-xs font-bold border transition-colors ${btnFocus}
                   ${darkMode ? 'border-white/15 text-slate-400 hover:bg-white/8' : 'border-slate-200 text-slate-600 hover:bg-slate-50'}`}>
                 {t('repo.cancel')}
               </button>
-              <button onClick={() => handleExportar(exportarPedido.nome, exportarOriginais)} disabled={exportando} data-acao="exportar"
+              <button onClick={() => handleExportar(exportarPedido.nome, exportarOriginais, exportarNotas)} disabled={exportando} data-acao="exportar"
                 className={`flex-1 py-2 rounded-xl text-xs font-bold bg-primary-button text-white hover:bg-primary-button/85 transition-colors disabled:opacity-40 ${btnFocus}`}>
-                {exportarOriginais ? t('ext.repo.exportar_com') : t('ext.repo.exportar_so_texto')}
+                {exportarOriginais && exportarNotas ? t('ext.repo.exportar_com_tudo')
+                  : exportarOriginais ? t('ext.repo.exportar_com')
+                    : exportarNotas ? t('ext.repo.exportar_com_notas') : t('ext.repo.exportar_so_texto')}
               </button>
             </div>
           </div>

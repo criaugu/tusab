@@ -251,19 +251,18 @@ test('caminhos com ".." ou absolutos nas rotas que recebem nome de arquivo ou pr
   assert.ok(fs.existsSync(guardado));
 });
 
-// Achado (não corrigido aqui): decodeURIComponent nas rotas com parâmetro no caminho
+// Achado de 24/11/2026, já corrigido (o teste segura a regressão): decodeURIComponent nas rotas com parâmetro no caminho
 // (src/api.js, rotas /auto-update/config/…, /export/base-compartilhavel/…, /relatorio/…,
 // /neural/arquivo/…/…, /fontes/…/…) lança URIError com "%" malformado; o painel responde 500
 // e grava a pilha no stderr. A interface estática já responde 400 nesse caso (painel.js).
-test('parâmetro de caminho com "%" malformado responde 400, não 500', {
-}, async () => {
+test('parâmetro de caminho com "%" malformado responde 400, não 500', async () => {
   for (const c of ['/relatorio/%E0%A4%A', '/auto-update/config/%ZZ', '/export/base-compartilhavel/%ZZ', '/fontes/%ZZ/status']) {
     assert.equal((await api(c)).status, 400, c);
   }
   assert.equal((await api('/neural/arquivo/documentos/%ZZ', { metodo: 'DELETE' })).status, 400);
 });
 
-test('"%" malformado: hoje é 500 com mensagem, e o painel continua de pé (registro do comportamento atual)', async () => {
+test('"%" malformado: resposta de erro com mensagem, e o painel continua de pé', async () => {
   const r = await api('/relatorio/%E0%A4%A');
   assert.ok([400, 500].includes(r.status), String(r.status));
   assert.equal(r.json.error, true);
@@ -317,10 +316,9 @@ test('POST /prompts/montar: id e projeto válidos; id desconhecido, projeto vazi
   }
 });
 
-// Achado (não corrigido aqui): montarPrompt (src/nucleo/prompts.js) usa String(projeto) com valor
+// Achado de 24/11/2026, já corrigido (o teste segura a regressão): montarPrompt (src/nucleo/prompts.js) usa String(projeto) com valor
 // padrão só para undefined; projeto null vira o texto "null" e o pedido sai para o projeto "null".
-test('POST /prompts/montar: projeto null é tratado como vazio', {
-}, async () => {
+test('POST /prompts/montar: projeto null é tratado como vazio', async () => {
   assert.deepEqual((await postJson('/prompts/montar', { id: 'resumo', projeto: null })).json, { error: true, message: 'Escolha um projeto.' });
 });
 
@@ -403,10 +401,9 @@ test('POST /prompts/usuario: no máximo 50 prompts próprios; alterar continua p
   for (const p of (await api('/prompts')).json.prompts.filter((x) => x.usuario)) await api(`/prompts/usuario/${p.id}`, { metodo: 'DELETE' });
 });
 
-// Achado (não corrigido aqui): salvarPromptUsuario (src/nucleo/prompts.js) faz String(descricao)
+// Achado de 24/11/2026, já corrigido (o teste segura a regressão): salvarPromptUsuario (src/nucleo/prompts.js) faz String(descricao)
 // sem tratar null; a descrição é gravada como o texto "null" e aparece assim na tela.
-test('POST /prompts/usuario: descrição null fica vazia', {
-}, async () => {
+test('POST /prompts/usuario: descrição null fica vazia', async () => {
   const r = (await postJson('/prompts/usuario', { titulo: 'Sem descrição', pedido: 'x', descricao: null })).json;
   try {
     assert.equal(r.prompt.descricao, '');
@@ -458,14 +455,29 @@ test('GET /auto-update/status e config: formato e valores padrão', async () => 
   assert.equal((await api('/history')).json.find((x) => x.canal === 'canalhist').auto_update.enabled, true);
 });
 
-// Achado (não corrigido aqui): DELETE /historico/limpar passa `prefixos` sem conferir o tipo
+// Achado de 24/11/2026, já corrigido (o teste segura a regressão): DELETE /historico/limpar passa `prefixos` sem conferir o tipo
 // (src/api.js → limparHistorico em src/nucleo/repositorio.js). Um valor que não é lista e não tem
 // .length (objeto, número, true) cai no caso "todos" e apaga o histórico de todos os canais.
-test('DELETE /historico/limpar: prefixos que não é lista não apaga o histórico de todos os canais', {
-}, async () => {
+test('DELETE /historico/limpar: prefixos que não é lista não apaga o histórico de todos os canais', async () => {
   const gestao = path.join(raiz, 'data', 'neural', 'HistoriaB', 'management');
   fs.mkdirSync(gestao, { recursive: true });
   salvarCsv(path.join(gestao, 'outrocanal_base.csv'), COLUNAS_BASE, [{ ID: 'b1', Status: 'Sucesso' }]);
   const r = (await enviar('DELETE', '/historico/limpar', { prefixos: { canalhist: true } })).json;
   assert.ok(fs.existsSync(path.join(gestao, 'outrocanal_base.csv')), `apagou: ${JSON.stringify(r)}`);
+});
+
+// Achado de 04/12/2026: a rota do Anki montava o Content-Disposition à mão. Com projeto fora do
+// latim-1 (emoji, japonês…) o Node recusava o cabeçalho e a tela recebia 500 em vez do arquivo.
+test('GET /export/flashcards: projeto com emoji ou japonês baixa o CSV (não 500)', async () => {
+  const { salvarFlashcards } = await import('../src/nucleo/estudo.js');
+  for (const projeto of ['Estudo📚', '日本語']) {
+    fs.mkdirSync(path.join(raiz, 'data', 'neural', projeto), { recursive: true });
+    const salvo = salvarFlashcards(raiz, projeto, [{ pergunta: 'O que produz ATP?', resposta: 'A mitocôndria.' }]);
+    assert.equal(salvo.ok, true, JSON.stringify(salvo));
+    const r = await api(`/export/flashcards/${encodeURIComponent(projeto)}`);
+    assert.equal(r.status, 200, `${projeto}: ${r.texto}`);
+    assert.match(r.texto, /mitocôndria/);
+    assert.match(r.cabecalhos['content-disposition'], /^attachment; filename="tusab_[\x20-\x7e]*_flashcards\.csv"; filename\*=UTF-8''/);
+    assert.ok(r.cabecalhos['content-disposition'].includes(encodeURIComponent(`tusab_${projeto}_flashcards.csv`)));
+  }
 });

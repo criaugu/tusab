@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { revisarFlashcard, buscarProgressoRevisao } from '../../services/api';
+import { filaAposNota } from '../../utils/revisaoSessao';
 
 /**
  * FlashcardPlayer — experiência de revisão de flashcards (virar carta,
@@ -27,22 +28,35 @@ export default function FlashcardPlayer({ darkMode, projeto, cards }) {
     buscarProgressoRevisao(projeto).then(r => setProgressoRevisao(r.data?.progresso || {})).catch(() => setProgressoRevisao({}));
   }, [projeto]);
 
-  useEffect(() => { setCurrentIdx(0); setFlipped(false); }, [cards]);
+  // Reaprendizagem sucessiva (Rawson, Dunlosky & Sciartelli, 2013): o card de "Não lembrei" volta
+  // no fim desta rodada até a pessoa acertar (no máximo 3 voltas). Só a primeira nota de cada card
+  // vai para o SM-2; as voltas são treino.
+  const [fila, setFila] = useState(cards);
+  const [notados, setNotados] = useState(() => new Set());
+  const [aviso, setAviso] = useState('');
 
-  const card = cards[currentIdx] ?? null;
+  useEffect(() => { setFila(cards); setNotados(new Set()); setAviso(''); setCurrentIdx(0); setFlipped(false); }, [cards]);
+
+  const card = fila[currentIdx] ?? null;
 
   const handleAnterior = () => { setCurrentIdx(i => Math.max(0, i - 1)); setFlipped(false); };
-  const handleProximo  = () => { setCurrentIdx(i => Math.min(cards.length - 1, i + 1)); setFlipped(false); };
+  const handleProximo  = () => { setCurrentIdx(i => Math.min(fila.length - 1, i + 1)); setFlipped(false); };
 
   // Qualidade: 1 = "Não lembrei", 3 = "Difícil", 5 = "Fácil" — mesmo
   // mapeamento simplificado da escala 0-5 do SM-2 usado na sessão ao vivo.
   const handleQualidade = async (qualidade) => {
     if (!card) return;
-    try {
-      const r = await revisarFlashcard(projeto, card.id, qualidade);
-      if (r.data?.ok) setProgressoRevisao(prev => ({ ...prev, [card.id]: r.data }));
-    } catch { /* revisão não persistida — segue a navegação normalmente */ }
-    if (currentIdx < cards.length - 1) { setCurrentIdx(i => i + 1); setFlipped(false); }
+    if (!notados.has(card.id)) {
+      setNotados(prev => new Set(prev).add(card.id));
+      try {
+        const r = await revisarFlashcard(projeto, card.id, qualidade);
+        if (r.data?.ok) setProgressoRevisao(prev => ({ ...prev, [card.id]: r.data }));
+      } catch { /* revisão não persistida — segue a navegação normalmente */ }
+    }
+    const { fila: novaFila, volta } = filaAposNota(fila, card, qualidade);
+    setFila(novaFila);
+    setAviso(volta ? t('estudo.volta_no_fim') : '');
+    if (currentIdx < novaFila.length - 1) { setCurrentIdx(i => i + 1); setFlipped(false); }
   };
 
   const borderColor = darkMode ? 'rgba(255,255,255,0.10)' : '#e2e8f0';
@@ -59,7 +73,7 @@ export default function FlashcardPlayer({ darkMode, projeto, cards }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-        <span style={{ fontSize: '11px', color: textSecond }}>{currentIdx + 1} / {cards.length}</span>
+        <span style={{ fontSize: '11px', color: textSecond }}>{currentIdx + 1} / {fila.length}</span>
       </div>
 
       {card && (
@@ -135,12 +149,12 @@ export default function FlashcardPlayer({ darkMode, projeto, cards }) {
           </>
         )}
 
-        <button onClick={handleProximo} disabled={currentIdx === cards.length - 1} style={{
+        <button onClick={handleProximo} disabled={currentIdx === fila.length - 1} style={{
           ...btnBase, padding: '8px 14px',
           background: darkMode ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
           color: textSecond, border: `1px solid ${borderColor}`,
-          opacity: currentIdx === cards.length - 1 ? 0.4 : 1,
-          cursor: currentIdx === cards.length - 1 ? 'not-allowed' : 'pointer',
+          opacity: currentIdx === fila.length - 1 ? 0.4 : 1,
+          cursor: currentIdx === fila.length - 1 ? 'not-allowed' : 'pointer',
         }}>{t('estudo.next_btn')}</button>
       </div>
 
@@ -149,10 +163,11 @@ export default function FlashcardPlayer({ darkMode, projeto, cards }) {
         <div style={{
           height: '100%', borderRadius: '4px',
           background: 'linear-gradient(90deg, #8b5cf6, #34d399)',
-          width: `${((currentIdx + 1) / cards.length) * 100}%`,
+          width: `${((currentIdx + 1) / fila.length) * 100}%`,
           transition: 'width 0.3s ease',
         }} />
       </div>
+      <p role="status" style={{ margin: 0, minHeight: '16px', fontSize: '11px', color: textSecond }}>{aviso}</p>
     </div>
   );
 }

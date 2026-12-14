@@ -35,7 +35,11 @@
     },
     {
       "name": "tusab_adicionar_arquivo",
-      "description": "Añade un archivo .txt o .md a los textos del proyecto."
+      "description": "Añade un archivo del ordenador al proyecto (texto, PDF, Word, Excel, imagen o audio)."
+    },
+    {
+      "name": "tusab_adicionar_pagina",
+      "description": "Añade el texto de una página pública de internet al proyecto."
     },
     {
       "name": "tusab_fontes_publicas",
@@ -48,6 +52,14 @@
     {
       "name": "tusab_salvar_estudo",
       "description": "Guarda flashcards, notas adhesivas o un resumen creados por la IA, para repasar en otras conversaciones."
+    },
+    {
+      "name": "tusab_salvar_nota",
+      "description": "Guarda lo que el usuario piensa (conclusión, decisión, lección, idea, pregunta o concepto) como nota en Markdown en esta computadora."
+    },
+    {
+      "name": "tusab_mapa",
+      "description": "Mapa de conceptos armado con las notas del usuario: su definición, las notas enlazadas y lo que dicen las fuentes."
     },
     {
       "name": "tusab_revisao_hoje",

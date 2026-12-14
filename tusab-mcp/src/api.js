@@ -1,6 +1,6 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // API local da extensão: mesmas rotas e mesmos campos do FastAPI do desktop
-// (tusab_engine/api/*), para a interface React do desktop funcionar sem mudança.
+// (tusab_engine/api/…), para a interface React do desktop funcionar sem mudança.
 // Rotas de recursos que a extensão não tem (chat, LLM, Ollama, Drive…) respondem
 // de forma neutra, para a interface esconder o recurso em vez de quebrar.
 
@@ -21,7 +21,7 @@ import {
   revisarCard, ttsIndisponivel,
 } from './nucleo/estudo.js';
 import {
-  exportarBase, exportarBaseCompartilhavel, exportarRelatorioPdf, exportarTabelaVideos, importarBaseCompartilhavel,
+  disposicao, exportarBase, exportarBaseCompartilhavel, exportarRelatorioPdf, exportarTabelaVideos, importarBaseCompartilhavel,
   statusSomenteLeitura,
 } from './nucleo/exportar.js';
 import { ErroValidacao as ErroValidacaoFontes } from './fontes/servico.js';
@@ -114,7 +114,7 @@ async function rotaEstudo(tusab, metodo, caminho, json) {
         status: 200,
         corpo: r.download.conteudo,
         tipo: r.download.tipo,
-        cabecalhos: { 'Content-Disposition': `attachment; filename="${r.download.nome}"` },
+        cabecalhos: { 'Content-Disposition': disposicao(r.download.nome, true) },
       };
     }
     if ((m = caminho.match(/^\/agent\/study\/([^/]+)$/))) return ok(lerEstudo(raiz, dec(m[1])));
@@ -223,6 +223,7 @@ export async function atenderApi(tusab, metodo, caminho, query, lerCorpo) {
       return ok(limparHistorico(raiz, prefixos || []));
     }
     case 'DELETE /reset-total': {
+      motor.fila = []; // senão o motor passa ao próximo canal da fila em vez de parar
       if (motor.is_running) motor.cancelarExtracao();
       await motor.execucao;
       const r = resetTotal(raiz);
@@ -232,6 +233,7 @@ export async function atenderApi(tusab, metodo, caminho, query, lerCorpo) {
       motor.projeto_nome = '';
       motor.stats = { ...motor.stats, status: 'Ocioso', progress: 0, projeto_nome: '' };
       tusab.indice.recriar();
+      tusab.vetores.esquecer();
       return ok(r);
     }
     case 'GET /metrics': {
@@ -314,7 +316,10 @@ export async function atenderApi(tusab, metodo, caminho, query, lerCorpo) {
   }
   if (metodo === 'GET' && (m = caminho.match(/^\/export\/base-compartilhavel\/([^/]+)$/))) {
     // ?originais=1: incluir os arquivos originais (desligado por padrão — podem ter dados pessoais).
-    return arquivo(await exportarBaseCompartilhavel(raiz, decodificar(m[1]), { comOriginais: query.get('originais') === '1' }));
+    // ?notas=1: incluir as notas do usuário e o material de estudo (desligado por padrão — é o que a pessoa pensou).
+    return arquivo(await exportarBaseCompartilhavel(raiz, decodificar(m[1]), {
+      comOriginais: query.get('originais') === '1', comNotas: query.get('notas') === '1',
+    }));
   }
   if (metodo === 'GET' && (m = caminho.match(/^\/relatorio\/(.+)$/))) return ok(relatorio(raiz, decodificar(m[1])));
   if (metodo === 'DELETE' && (m = caminho.match(/^\/queue\/item\/(-?\d+)$/))) return ok(motor.filaRemover(Number(m[1])));
@@ -367,7 +372,7 @@ export async function atenderApi(tusab, metodo, caminho, query, lerCorpo) {
       // IA no navegador: os trechos vão dentro do pedido (do tema, ou um panorama do projeto)
       tusab.sincronizar();
       const proj = String(projeto || '').trim();
-      let trechos = tema && String(tema).trim() ? tusab.indice.buscar(String(tema), { projeto: proj, limite: 12 }) : [];
+      let trechos = tema && String(tema).trim() ? await tusab.buscar(String(tema), [], { projeto: proj, limite: 12 }) : [];
       if (trechos.length < 4) {
         const vistos = new Set(trechos.map((x) => x.trecho_id));
         trechos = [...trechos, ...tusab.indice.panorama(proj, { limite: 12 }).filter((x) => !vistos.has(x.trecho_id))].slice(0, 12);

@@ -1,7 +1,9 @@
 // Copyright (c) 2026 CriAugu — CNPJ 65.131.075/0001-57
 // Índice de busca (data/tusab.sqlite) construído a partir dos arquivos do desktop:
-//   neural/{projeto}/youtube/**/{canal}_Parte_N.txt  → um trecho por bloco (com minuto)
-//   neural/{projeto}/texts|documents/*.txt          → trechos por parágrafo
+//   neural/{projeto}/youtube/…/{canal}_Parte_N.txt  → um trecho por bloco (com minuto)
+//   neural/{projeto}/texts|documents/….txt          → trechos por parágrafo
+//   neural/{projeto}/notas/….md                     → notas do usuário (notas.js): o que ELE pensa, não fonte
+//   neural/{projeto}/estudo/estudo_*.txt            → material de estudo que a IA gerou (estudo.js)
 // Os .txt são a fonte da verdade; o SQLite é reconstruível e sincroniza por
 // arquivo (data de modificação + tamanho). Motor: SQLite oficial em WebAssembly,
 // banco em memória com gravação atômica sob arquivo de trava (várias ferramentas
@@ -14,8 +16,10 @@ import { caminhos, escreverAtomico, garantirEstrutura } from './caminhos.js';
 import { txtsRecursivos } from './gestao.js';
 import { formatarTempo } from './legendas.js';
 import { t } from './idioma.js';
+import { LICENCA_DA_FONTE } from '../fontes/_base.js';
+import { lerNota, normalizarConceito } from './notas.js';
 
-export const VERSAO_ESQUEMA = 2;
+export const VERSAO_ESQUEMA = 5; // 3: fontes.licenca (02/12/2026); 4: notas e material de estudo (08/12/2026); 5: mapa de conceitos (09/12/2026)
 
 const ESQUEMA = `
 CREATE TABLE IF NOT EXISTS arquivos (
@@ -26,11 +30,14 @@ CREATE TABLE IF NOT EXISTS arquivos (
 CREATE TABLE IF NOT EXISTS fontes (
   id            INTEGER PRIMARY KEY,
   projeto       TEXT NOT NULL,
-  tipo          TEXT NOT NULL CHECK (tipo IN ('youtube', 'documento', 'texto')),
+  tipo          TEXT NOT NULL CHECK (tipo IN ('youtube', 'documento', 'texto', 'nota', 'estudo')),
+  categoria     TEXT,
+  substituida_por TEXT,
   chave_externa TEXT NOT NULL,
   titulo        TEXT NOT NULL,
   autor         TEXT,
   url           TEXT,
+  licenca       TEXT,
   publicado_em  TEXT,
   arquivo       TEXT NOT NULL
 );
@@ -50,6 +57,21 @@ CREATE VIRTUAL TABLE IF NOT EXISTS trechos_fts USING fts5 (
   texto, titulo,
   tokenize = 'unicode61 remove_diacritics 2'
 );
+-- Mapa de conceitos (só notas): cada [[Nome]] do texto ou da lista conceitos vira uma ligação; cada nota responde
+-- pelo título, pelo nome do arquivo e (conceito) pelos sinônimos. As duas tabelas se refazem a partir das notas.
+CREATE TABLE IF NOT EXISTS ligacoes (
+  fonte_id  INTEGER NOT NULL REFERENCES fontes(id) ON DELETE CASCADE,
+  alvo      TEXT NOT NULL,
+  alvo_norm TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_ligacoes_fonte ON ligacoes (fonte_id);
+CREATE TABLE IF NOT EXISTS nomes (
+  fonte_id  INTEGER NOT NULL REFERENCES fontes(id) ON DELETE CASCADE,
+  nome      TEXT NOT NULL,
+  nome_norm TEXT NOT NULL,
+  sinonimo  INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS idx_nomes_fonte ON nomes (fonte_id);
 `;
 
 const PALAVRAS_VAZIAS = new Set((
@@ -137,6 +159,20 @@ function tituloDaFonte(titulos) {
   return primeiro;
 }
 
+/**
+ * Onde cortar um parágrafo maior que `max`: depois do último fim de frase que cabe; sem frase, no último
+ * espaço; sem espaço (uma "palavra" gigante), em `max`. Assim nenhum trecho termina no meio de uma palavra.
+ */
+function pontoDeCorte(texto, max) {
+  const janela = texto.slice(0, max);
+  const piso = Math.floor(max / 2); // um corte cedo demais geraria trechos pequenos em série
+  let frase = -1;
+  for (const m of janela.matchAll(/[.!?…]["'”’)\]]*\s/g)) frase = m.index + m[0].length;
+  if (frase >= piso) return frase;
+  const espaco = janela.search(/\s\S*$/);
+  return espaco >= piso ? espaco + 1 : max;
+}
+
 export function trechosDeTexto(texto, alvo = 1200) {
   const paragrafos = String(texto).replace(/^﻿/, '').split(/\n\s*\n/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean);
   const trechos = [];
@@ -144,10 +180,24 @@ export function trechosDeTexto(texto, alvo = 1200) {
   for (const p of paragrafos) {
     if (atual && atual.length + p.length + 1 > alvo) { trechos.push(atual); atual = ''; }
     atual = atual ? `${atual}\n${p}` : p;
-    while (atual.length > alvo * 2) { trechos.push(atual.slice(0, alvo * 2)); atual = atual.slice(alvo * 2); }
+    while (atual.length > alvo * 2) { const fim = pontoDeCorte(atual, alvo * 2); trechos.push(atual.slice(0, fim).trimEnd()); atual = atual.slice(fim).trimStart(); }
   }
   if (atual) trechos.push(atual);
   return trechos;
+}
+
+/** .md de uma pasta e subpastas (notas do usuário; nomes com _ ou . no início ficam de fora, como no Obsidian). */
+function mdsRecursivos(dir) {
+  const achados = [];
+  let entradas = [];
+  try { entradas = fs.readdirSync(dir, { withFileTypes: true }); } catch { return achados; }
+  for (const e of entradas) {
+    if (/^[_.]/.test(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) achados.push(...mdsRecursivos(p));
+    else if (e.isFile() && /\.md$/i.test(e.name)) achados.push(p);
+  }
+  return achados;
 }
 
 function dormir(ms) {
@@ -194,11 +244,11 @@ export class Indice {
     const versao = db.selectValue('PRAGMA user_version') || 0;
     if (versao > VERSAO_ESQUEMA) {
       db.close();
-      throw new Error(t('Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o plugin.', { versao }));
+      throw new Error(t('Este índice foi criado por uma versão mais nova do Tusab (esquema {versao}). Atualize o Tusab.', { versao }));
     }
     if (versao < VERSAO_ESQUEMA && versao > 0) {
       // Índice é reconstruível: esquema antigo é descartado e refeito a partir dos .txt.
-      db.exec('DROP TABLE IF EXISTS trechos_fts; DROP TABLE IF EXISTS trechos; DROP TABLE IF EXISTS fontes; DROP TABLE IF EXISTS arquivos; DROP TABLE IF EXISTS meta;');
+      db.exec('DROP TABLE IF EXISTS ligacoes; DROP TABLE IF EXISTS nomes; DROP TABLE IF EXISTS trechos_fts; DROP TABLE IF EXISTS trechos; DROP TABLE IF EXISTS fontes; DROP TABLE IF EXISTS arquivos; DROP TABLE IF EXISTS meta;');
     }
     db.exec(ESQUEMA);
     db.exec(`PRAGMA user_version = ${VERSAO_ESQUEMA};`);
@@ -279,6 +329,10 @@ export class Indice {
         try { nomes = fs.readdirSync(path.join(base, sub)).filter((n) => n.endsWith('.txt') && !n.startsWith('_')); } catch { /* sem pasta */ }
         for (const n of nomes) lista.push({ projeto, tipo, p: path.join(base, sub, n) });
       }
+      for (const p of mdsRecursivos(path.join(base, 'notas'))) lista.push({ projeto, tipo: 'nota', p });
+      let estudos = [];
+      try { estudos = fs.readdirSync(path.join(base, 'estudo')).filter((n) => /^estudo_[a-z]+_[\d_]+\.txt$/.test(n)); } catch { /* sem pasta */ }
+      for (const n of estudos) lista.push({ projeto, tipo: 'estudo', p: path.join(base, 'estudo', n) });
     }
     return lista;
   }
@@ -312,16 +366,19 @@ export class Indice {
   _removerArquivo(db, rel) {
     db.exec({ sql: 'DELETE FROM trechos_fts WHERE rowid IN (SELECT t.id FROM trechos t JOIN fontes f ON f.id = t.fonte_id WHERE f.arquivo = ?)', bind: [rel] });
     db.exec({ sql: 'DELETE FROM trechos WHERE fonte_id IN (SELECT id FROM fontes WHERE arquivo = ?)', bind: [rel] });
+    db.exec({ sql: 'DELETE FROM ligacoes WHERE fonte_id IN (SELECT id FROM fontes WHERE arquivo = ?)', bind: [rel] });
+    db.exec({ sql: 'DELETE FROM nomes WHERE fonte_id IN (SELECT id FROM fontes WHERE arquivo = ?)', bind: [rel] });
     db.exec({ sql: 'DELETE FROM fontes WHERE arquivo = ?', bind: [rel] });
     db.exec({ sql: 'DELETE FROM arquivos WHERE caminho = ?', bind: [rel] });
   }
 
   _inserirFonte(db, fonte, trechos) {
     db.exec({
-      sql: `INSERT INTO fontes (projeto, tipo, chave_externa, titulo, autor, url, publicado_em, arquivo)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      sql: `INSERT INTO fontes (projeto, tipo, chave_externa, titulo, autor, url, licenca, publicado_em, arquivo, categoria, substituida_por)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       bind: [fonte.projeto, fonte.tipo, fonte.chave_externa, fonte.titulo || 'Sem título', fonte.autor ?? null,
-        fonte.url ?? null, fonte.publicado_em ?? null, fonte.arquivo],
+        fonte.url ?? null, fonte.licenca ?? null, fonte.publicado_em ?? null, fonte.arquivo,
+        fonte.categoria ?? null, fonte.substituida_por ?? null],
     });
     const fonteId = db.selectValue('SELECT last_insert_rowid()');
     const insT = db.prepare('INSERT INTO trechos (fonte_id, ordem, inicio_s, fim_s, titulo, texto) VALUES (?, ?, ?, ?, ?, ?)');
@@ -335,6 +392,7 @@ export class Indice {
       insT.finalize();
       insF.finalize();
     }
+    return fonteId;
   }
 
   _indexarArquivo(db, a) {
@@ -359,18 +417,64 @@ export class Indice {
       }
       return;
     }
+    if (a.tipo === 'nota') {
+      const nota = lerNota(conteudo, a.p);
+      const trechos = trechosDeTexto(nota.corpo).map((texto) => ({ texto }));
+      if (!trechos.length) return;
+      const chave = path.basename(a.p, path.extname(a.p));
+      const fonteId = this._inserirFonte(db, {
+        projeto: a.projeto, tipo: 'nota', chave_externa: chave, titulo: nota.titulo,
+        publicado_em: nota.atualizado_em, categoria: nota.tipo, substituida_por: nota.substituida_por, arquivo: a.rel,
+      }, trechos);
+      const nomes = new Map();
+      for (const [nome, sinonimo] of [[nota.titulo, 0], [chave, 0], ...nota.sinonimos.map((s) => [s, 1])]) {
+        const k = normalizarConceito(nome);
+        if (k && !nomes.has(k)) nomes.set(k, [nome, sinonimo]);
+      }
+      for (const [k, [nome, sinonimo]] of nomes) {
+        db.exec({ sql: 'INSERT INTO nomes (fonte_id, nome, nome_norm, sinonimo) VALUES (?, ?, ?, ?)', bind: [fonteId, nome, k, sinonimo] });
+      }
+      for (const alvo of nota.ligacoes) {
+        db.exec({ sql: 'INSERT INTO ligacoes (fonte_id, alvo, alvo_norm) VALUES (?, ?, ?)', bind: [fonteId, alvo, normalizarConceito(alvo)] });
+      }
+      return;
+    }
+    if (a.tipo === 'estudo') {
+      // estudo.js grava: TITULO: …\nDATA: …\nAVISO: …\n\n(texto)
+      const semBom = conteudo.replace(/^﻿/, '');
+      const cabEstudo = semBom.match(/^TITULO: (.*)\r?\n((?:[A-Z_]+: .*\r?\n)*)\r?\n/);
+      if (!cabEstudo) return;
+      const trechos = trechosDeTexto(semBom.slice(cabEstudo[0].length)).map((texto) => ({ texto }));
+      if (!trechos.length) return;
+      this._inserirFonte(db, {
+        projeto: a.projeto, tipo: 'estudo', chave_externa: path.basename(a.p, '.txt'),
+        titulo: cabEstudo[1].trim() || path.basename(a.p, '.txt'),
+        publicado_em: cabEstudo[2].match(/^DATA: (.*?)\r?$/m)?.[1] || null,
+        categoria: path.basename(a.p).split('_')[1], arquivo: a.rel,
+      }, trechos);
+      return;
+    }
     // Cabeçalho do desktop (/neural/texto e /neural/upload): TITULO: …\n…\n----
     let corpo = conteudo.replace(/^﻿/, '');
     let titulo = path.basename(a.p, '.txt').replace(/^[0-9a-f]{8}_/, '').replace(/_/g, ' ');
-    const cab = corpo.match(/^TITULO: (.*)\r?\n(?:[A-Z_]+: .*\r?\n)*-{70}\r?\n/);
+    // URL_ORIGEM e LICENCA (fontes públicas e páginas web) seguem para a citação que a IA recebe.
+    const cab = corpo.match(/^TITULO: (.*)\r?\n((?:[A-Z_]+: .*\r?\n)*)-{70}\r?\n/);
+    let url = null;
+    let licenca = null;
     if (cab) {
       titulo = cab[1].trim() || titulo;
+      for (const [, chave, valor] of cab[2].matchAll(/^([A-Z_]+): (.*?)\r?$/gm)) {
+        if (chave === 'URL_ORIGEM' && /^https?:\/\//.test(valor.trim())) url = valor.trim();
+        if (chave === 'LICENCA' && valor.trim()) licenca = valor.trim();
+        // Documento salvo antes de 02/12/2026 não tem a linha LICENCA: vale a licença da fonte.
+        if (chave === 'FONTE' && !licenca) licenca = LICENCA_DA_FONTE[valor.trim()] || null;
+      }
       corpo = corpo.slice(cab[0].length);
     }
     const trechos = trechosDeTexto(corpo).map((texto) => ({ texto }));
     if (!trechos.length) return;
     this._inserirFonte(db, {
-      projeto: a.projeto, tipo: a.tipo, chave_externa: path.basename(a.p), titulo, arquivo: a.rel,
+      projeto: a.projeto, tipo: a.tipo, chave_externa: path.basename(a.p), titulo, url, licenca, arquivo: a.rel,
     }, trechos);
   }
 
@@ -380,8 +484,9 @@ export class Indice {
     this.atualizarSeMudou();
     return this.db.selectObjects(`
       SELECT f.projeto,
-             COUNT(DISTINCT f.id)                                AS fontes,
+             SUM(CASE WHEN f.tipo IN ('nota', 'estudo') THEN 0 ELSE 1 END) AS fontes,
              SUM(CASE WHEN f.tipo = 'youtube' THEN 1 ELSE 0 END) AS videos,
+             SUM(CASE WHEN f.tipo = 'nota' THEN 1 ELSE 0 END)    AS notas,
              (SELECT COUNT(*) FROM trechos t JOIN fontes g ON g.id = t.fonte_id WHERE g.projeto = f.projeto) AS trechos
         FROM fontes f GROUP BY f.projeto ORDER BY f.projeto COLLATE NOCASE`);
   }
@@ -396,6 +501,18 @@ export class Indice {
              COUNT(DISTINCT f.arquivo) AS n_arquivos_fonte
         FROM fontes f GROUP BY f.projeto ORDER BY f.projeto COLLATE NOCASE`)
       .map((r) => ({ ...r, arquivo: 'tusab.sqlite', indexed_at: quando, embeddings_disponivel: false }));
+  }
+
+  /** Um trecho do meio de cada fonte (até `limite` fontes por projeto): amostra para saber os idiomas da base. */
+  amostraPorProjeto(limite = 40) {
+    this.atualizarSeMudou();
+    return this.db.selectObjects(`
+      SELECT projeto, texto FROM (
+        SELECT f.projeto AS projeto, t.texto AS texto,
+               ROW_NUMBER() OVER (PARTITION BY f.projeto ORDER BY f.id DESC) AS n
+          FROM fontes f JOIN trechos t ON t.fonte_id = f.id
+         WHERE t.ordem = (SELECT MIN(ordem) + (MAX(ordem) - MIN(ordem)) / 2 FROM trechos WHERE fonte_id = f.id)
+      ) WHERE n <= ?`, [limite]);
   }
 
   /** Tamanho (caracteres) do texto inteiro das fontes — base da medição de tokens. */
@@ -426,7 +543,7 @@ export class Indice {
     params.push(lim);
     return this.db.selectObjects(`
       SELECT t.id AS trecho_id, t.fonte_id, t.inicio_s, t.fim_s, t.texto, COALESCE(t.titulo, f.titulo) AS titulo_trecho,
-             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.publicado_em,
+             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.licenca, f.publicado_em, f.categoria, f.substituida_por,
              bm25(trechos_fts, 1.0, 2.0) AS pontuacao
         FROM trechos_fts
         JOIN trechos t ON t.id = trechos_fts.rowid
@@ -440,25 +557,49 @@ export class Indice {
   }
 
   /**
-   * Busca com as variações que a IA do usuário escreveu (sinônimos, termo técnico, outro idioma):
-   * a IA entende o significado e o Tusab procura cada forma de dizer. Os resultados se juntam pela
-   * fusão por posição (RRF, Cormack et al., 2009): o trecho bem colocado em várias buscas sobe.
-   * Sem variações, é a busca comum. Mesmo formato de buscar().
+   * Busca com as variações que a IA do usuário escreveu (sinônimos, termo técnico, outro idioma, um
+   * trecho esperado com as palavras que a fonte usaria) e,
+   * se houver, com os trechos de sentido parecido vindos dos embeddings locais (vetores.js): a IA
+   * entende o significado e o Tusab procura cada forma de dizer. As listas se juntam pela fusão por
+   * posição (RRF, Cormack et al., 2009): o trecho bem colocado em várias listas sobe.
+   * `semelhantes` = ids de trecho do mais ao menos parecido. Sem variações nem semelhantes, é a
+   * busca comum. Mesmo formato de buscar().
    */
-  buscarComVariacoes(consulta, variacoes = [], { projeto = null, limite = 8 } = {}) {
-    const formas = [...new Set([consulta, ...variacoes].map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 5);
-    if (formas.length <= 1) return this.buscar(consulta, { projeto, limite });
+  buscarComVariacoes(consulta, variacoes = [], { projeto = null, limite = 8, semelhantes = [] } = {}) {
+    const formas = [...new Set([consulta, ...variacoes].map((x) => String(x || '').trim()).filter(Boolean))].slice(0, 6);
+    const porSentido = this.trechosPorId(semelhantes, { projeto });
+    if (formas.length <= 1 && !porSentido.length) return this.buscar(consulta, { projeto, limite });
     const lim = Math.min(Math.max(Number(limite) || 8, 1), 20);
     const K = 60; // constante usual da RRF: suaviza a diferença entre 1º e 2º lugar
     const placar = new Map(); // trecho_id → { achado, pontos }
-    for (const forma of formas) {
-      this.buscar(forma, { projeto, limite: 20 }).forEach((achado, posicao) => {
+    const listas = [...formas.map((forma) => this.buscar(forma, { projeto, limite: 20 })), porSentido];
+    for (const lista of listas) {
+      lista.forEach((achado, posicao) => {
         const atual = placar.get(achado.trecho_id) || { achado, pontos: 0 };
         atual.pontos += 1 / (K + posicao + 1);
         placar.set(achado.trecho_id, atual);
       });
     }
     return [...placar.values()].sort((a, b) => b.pontos - a.pontos).slice(0, lim).map((x) => x.achado);
+  }
+
+  /** Trechos pelos ids, na ordem pedida (ids que não existem mais ou de outro projeto saem). Formato de buscar(). */
+  trechosPorId(ids, { projeto = null } = {}) {
+    const lista = [...new Set(ids)].filter(Number.isInteger).slice(0, 50);
+    if (!lista.length) return [];
+    this.atualizarSeMudou();
+    const params = [...lista];
+    let filtro = '';
+    if (projeto) { filtro = 'AND f.projeto = ?'; params.push(String(projeto)); }
+    const linhas = new Map(this.db.selectObjects(`
+      SELECT t.id AS trecho_id, t.fonte_id, t.inicio_s, t.fim_s, t.texto, COALESCE(t.titulo, f.titulo) AS titulo_trecho,
+             f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.licenca, f.publicado_em, f.categoria, f.substituida_por
+        FROM trechos t JOIN fontes f ON f.id = t.fonte_id
+       WHERE t.id IN (${lista.map(() => '?').join(',')}) ${filtro}`, params).map((l) => [l.trecho_id, l]));
+    return lista.filter((id) => linhas.has(id)).map((id) => {
+      const l = linhas.get(id);
+      return { ...l, minuto: l.inicio_s === null ? null : formatarTempo(l.inicio_s), link: linkCitacao(l, l.inicio_s) };
+    });
   }
 
   /**
@@ -472,15 +613,108 @@ export class Indice {
     return this.db.selectObjects(`
       SELECT * FROM (
         SELECT t.id AS trecho_id, t.fonte_id, t.inicio_s, t.fim_s, t.texto, COALESCE(t.titulo, f.titulo) AS titulo_trecho,
-               f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.publicado_em,
+               f.projeto, f.tipo, f.chave_externa, f.titulo, f.autor, f.url, f.licenca, f.publicado_em, f.categoria, f.substituida_por,
                ROW_NUMBER() OVER (PARTITION BY t.fonte_id ORDER BY t.ordem) AS posicao
           FROM trechos t JOIN fontes f ON f.id = t.fonte_id
-         WHERE f.projeto = ?)
+         WHERE f.projeto = ? AND f.tipo <> 'estudo')
        ORDER BY posicao, fonte_id LIMIT ?`, [String(projeto), lim]).map((l) => ({
       ...l,
       minuto: l.inicio_s === null ? null : formatarTempo(l.inicio_s),
       link: linkCitacao(l, l.inicio_s),
     }));
+  }
+
+  /**
+   * Mapa de conceitos do projeto, montado só com as notas do usuário (ligacoes + nomes).
+   *
+   * Conceito = nota do tipo conceito, ou um [[Nome]] que ainda não tem nota (o Obsidian mostra esses como
+   * ligação sem arquivo: o usuário fala disso, mas nunca definiu). Um [[Nome]] acha a nota pelo título, pelo nome
+   * do arquivo ou por um sinônimo, sem diferença de acento ou maiúscula.
+   *
+   * Sem `conceito`: { conceitos: [{ chave, nome, nota (fonte_id | null), mencoes, vizinhos: [{ nome, vezes }] }] },
+   *   do mais citado ao menos (só notas em vigor contam: a substituída fica de fora).
+   * Com `conceito`: { encontrado, nome, nota (linha de fontes | null), sinonimos, mencoes: [notas que citam],
+   *   liga_a: [conceitos que a nota do conceito cita], vizinhos, fontes: [trechos de fontes externas] }.
+   */
+  mapa(projeto, { conceito = null, limite = 40 } = {}) {
+    this.atualizarSeMudou();
+    const notas = new Map(this.db.selectObjects(`
+      SELECT id, chave_externa, titulo, categoria, substituida_por, publicado_em FROM fontes
+       WHERE projeto = ? AND tipo = 'nota'`, [String(projeto)]).map((n) => [n.id, n]));
+    const ids = [...notas.keys()];
+    const marcas = ids.map(() => '?').join(',');
+    const nomes = ids.length ? this.db.selectObjects(`SELECT fonte_id, nome, nome_norm, sinonimo FROM nomes WHERE fonte_id IN (${marcas})`, ids) : [];
+    const ligacoes = ids.length ? this.db.selectObjects(`SELECT fonte_id, alvo, alvo_norm FROM ligacoes WHERE fonte_id IN (${marcas})`, ids) : [];
+
+    // Nome normalizado → nota. Na colisão, a nota de conceito ganha (é a definição).
+    const porNome = new Map();
+    for (const n of nomes) {
+      const atual = porNome.get(n.nome_norm);
+      if (!atual || (notas.get(atual).categoria !== 'conceito' && notas.get(n.fonte_id).categoria === 'conceito')) porNome.set(n.nome_norm, n.fonte_id);
+    }
+    const ehConceito = (id) => notas.get(id)?.categoria === 'conceito';
+    // Chave do nó: "n<id>" para nota, "a<nome normalizado>" para [[Nome]] sem nota.
+    const chaveDe = (alvoNorm) => (porNome.has(alvoNorm) ? `n${porNome.get(alvoNorm)}` : `a${alvoNorm}`);
+    const nomeDe = new Map();
+    for (const [id, n] of notas) nomeDe.set(`n${id}`, n.titulo);
+    for (const l of ligacoes) if (!nomeDe.has(chaveDe(l.alvo_norm))) nomeDe.set(chaveDe(l.alvo_norm), l.alvo);
+    const ehNoDoMapa = (chave) => chave.startsWith('a') || ehConceito(Number(chave.slice(1)));
+
+    // Por nota: os nós que ela cita (sem ela mesma). Conjunto da nota = citados + ela, se for conceito.
+    const citados = new Map();
+    for (const l of ligacoes) {
+      const alvo = chaveDe(l.alvo_norm);
+      if (alvo === `n${l.fonte_id}`) continue;
+      if (!citados.has(l.fonte_id)) citados.set(l.fonte_id, new Set());
+      citados.get(l.fonte_id).add(alvo);
+    }
+    const mencoes = new Map(); // nó → [ids das notas que o citam]
+    const vizinhos = new Map(); // nó → Map(nó → vezes)
+    for (const [id, alvos] of citados) {
+      for (const alvo of alvos) {
+        if (!mencoes.has(alvo)) mencoes.set(alvo, []);
+        mencoes.get(alvo).push(id);
+      }
+      if (notas.get(id).substituida_por) continue;
+      const grupo = [...alvos, ...(ehConceito(id) ? [`n${id}`] : [])].filter(ehNoDoMapa);
+      for (const a of grupo) for (const b of grupo) {
+        if (a === b) continue;
+        if (!vizinhos.has(a)) vizinhos.set(a, new Map());
+        vizinhos.get(a).set(b, (vizinhos.get(a).get(b) || 0) + 1);
+      }
+    }
+    const emVigor = (chave) => (mencoes.get(chave) || []).filter((id) => !notas.get(id).substituida_por).length;
+    const vizinhosDe = (chave, max) => [...(vizinhos.get(chave) || new Map())]
+      .sort((x, y) => y[1] - x[1] || nomeDe.get(x[0]).localeCompare(nomeDe.get(y[0])))
+      .slice(0, max).map(([k, vezes]) => ({ nome: nomeDe.get(k), vezes }));
+
+    if (!conceito) {
+      const nos = new Set([...ids.filter(ehConceito).map((id) => `n${id}`), ...ligacoes.map((l) => chaveDe(l.alvo_norm)).filter(ehNoDoMapa)]);
+      const lim = Math.min(Math.max(Number(limite) || 40, 1), 100);
+      const lista = [...nos].map((chave) => ({
+        chave, nome: nomeDe.get(chave), nota: chave.startsWith('n') ? Number(chave.slice(1)) : null,
+        mencoes: emVigor(chave), vizinhos: vizinhosDe(chave, 3),
+      })).sort((x, y) => y.mencoes - x.mencoes || x.nome.localeCompare(y.nome));
+      return { conceitos: lista.slice(0, lim), total: lista.length };
+    }
+
+    const alvoNorm = normalizarConceito(conceito);
+    const chave = chaveDe(alvoNorm);
+    const idNota = chave.startsWith('n') ? Number(chave.slice(1)) : null;
+    const nota = idNota ? this.db.selectObject('SELECT * FROM fontes WHERE id = ?', [idNota]) : null;
+    const sinonimos = nomes.filter((n) => n.fonte_id === idNota && n.sinonimo).map((n) => n.nome);
+    const encontrado = Boolean(nota || mencoes.has(chave));
+    const nome = nomeDe.get(chave) || String(conceito).trim();
+    const fontes = this.buscarComVariacoes(nome, [String(conceito), ...sinonimos], { projeto, limite: 20 })
+      .filter((a) => a.tipo !== 'nota' && a.tipo !== 'estudo').slice(0, 6);
+    return {
+      encontrado, nome, nota, sinonimos,
+      mencoes: (mencoes.get(chave) || []).map((id) => notas.get(id))
+        .sort((x, y) => String(y.publicado_em || '').localeCompare(String(x.publicado_em || ''))),
+      liga_a: idNota ? [...(citados.get(idNota) || [])].map((k) => nomeDe.get(k)) : [],
+      vizinhos: vizinhosDe(chave, 8),
+      fontes,
+    };
   }
 
   lerFonte(fonteId, { aPartirDeSegundos = 0, maxTrechos = 20 } = {}) {

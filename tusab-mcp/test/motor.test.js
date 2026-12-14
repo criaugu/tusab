@@ -211,3 +211,46 @@ test('status ocioso conta os TXT no disco e não expõe o projeto', () => {
   assert.ok(st.stats.files_generated >= 6);
   assert.equal(st.drive_status, 'indisponivel');
 });
+
+// Achado de 04/12/2026: a fila era gravada fora do try do motor. Se extraction_queue.json não pudesse ser gravado
+// (antivírus segurando o arquivo, disco cheio, pasta só de leitura), a falha virava rejeição sem tratamento e o
+// processo do Tusab caía, levando junto a conexão com a IA.
+test('fila que não pode ser gravada não derruba o Tusab', async () => {
+  const outraRaiz = fs.mkdtempSync(path.join(os.tmpdir(), 'tusab-motor-fila-'));
+  const outro = await Tusab.abrir(outraRaiz);
+  try {
+    const fila = path.join(outraRaiz, 'data', 'config', 'extraction_queue.json');
+    fs.mkdirSync(fila, { recursive: true }); // uma pasta no lugar do arquivo: gravar sempre falha
+    const m = outro.motor;
+    m.definirCanal({ canal_url: CANAL, projeto_nome: 'SemFila' });
+    m.iniciar({ fontes: ['Shorts'] });
+    await m.execucao;
+    assert.equal(m.is_running, false);
+    assert.ok(m.logs.some((l) => l.message.includes('Fila de extração não gravada')), JSON.stringify(m.logs.map((l) => l.message)));
+  } finally {
+    outro.fechar();
+    fs.rmSync(outraRaiz, { recursive: true, force: true });
+  }
+});
+
+// Achado de 04/12/2026: "Apagar tudo" cancelava só o canal em andamento e esperava a fila inteira ser extraída
+// (com canais de verdade, horas) antes de apagar; o pedido da tela expirava e os canais extraídos iam para o lixo.
+test('reset total com canais na fila não extrai a fila antes de apagar', async () => {
+  const { atenderApi } = await import('../src/api.js');
+  const m = tusab.motor;
+  const extraidos = [];
+  const extrair = m.extrair.bind(m);
+  m.extrair = (opcoes) => { extraidos.push(opcoes.projetoNome); return extrair(opcoes); };
+  try {
+    m.filaAdicionar({ canal_url: CANAL, projeto_nome: 'Reset B', fontes: ['Shorts'] });
+    m.filaAdicionar({ canal_url: CANAL, projeto_nome: 'Reset C', fontes: ['Shorts'] });
+    m.definirCanal({ canal_url: CANAL, projeto_nome: 'Reset A' });
+    m.iniciar({ fontes: ['Shorts'] });
+    const r = await atenderApi(tusab, 'DELETE', '/reset-total', new URLSearchParams(), async () => ({}));
+    assert.equal(r.status, 200);
+    assert.deepEqual(extraidos, ['Reset_A']);
+    assert.equal(m.filaStatus().queue.length, 0);
+  } finally {
+    delete m.extrair;
+  }
+});

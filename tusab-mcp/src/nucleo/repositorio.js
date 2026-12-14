@@ -67,14 +67,14 @@ export async function salvarDocumento(raiz, { nome, bytes, projeto }) {
 }
 
 /** POST /neural/url — página estática (respeitando robots.txt). */
-export async function salvarPagina(raiz, { url, projeto }) {
+export async function salvarPagina(raiz, { url, projeto, soInternet = false }) {
   const prefixo = sanitizarNome(String(projeto || '').slice(0, 120), '');
   if (!prefixo) return { error: true, message: t('Selecione um projeto antes de trazer uma página.') };
   const u = String(url || '').trim();
   if (!/^https?:\/\//.test(u)) return { error: true, message: t('Informe uma URL válida (começando com http:// ou https://).') };
   let pagina;
   try {
-    pagina = await extrairPagina(u);
+    pagina = await extrairPagina(u, { soInternet });
   } catch (e) {
     if (e.esperado) return { error: true, message: e.message };
     let host = t('a página');
@@ -192,6 +192,9 @@ export function resetTotal(raiz) {
   for (const p of [c.banco, `${c.banco}.trava`]) {
     if (fs.existsSync(p)) { fs.rmSync(p, { force: true }); removidos.indices++; }
   }
+  // Vetores da busca por significado (vetores.js): derivados do texto, saem junto.
+  const vetores = path.join(c.data, 'vetores');
+  if (fs.existsSync(vetores)) { fs.rmSync(vetores, { recursive: true, force: true }); removidos.indices++; }
   salvarJson(c.fila, []);
   return { ok: true, removidos };
 }

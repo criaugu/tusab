@@ -557,7 +557,7 @@ export function salvarArtefato(raiz, projeto, { tipo, conteudo, ...opcoes } = {}
   return { error: true, message: t('Tipo inválido. Use: {v}.', { v: TIPOS_ARTEFATO.join(', ') }) };
 }
 
-// ── Leitura e uso (rotas /agent/study/*) ─────────────────────────────────────
+// ── Leitura e uso (rotas /agent/study/…)─────────────────────────────────────
 
 /** GET /agent/study/{projeto} */
 export function lerEstudo(raiz, projeto) {
@@ -583,7 +583,7 @@ export function listarItensEstudo(indice, projeto) {
   indice.atualizarSeMudou();
   const linhas = indice.db.selectObjects(`
     SELECT f.id, f.arquivo, f.tipo, f.titulo, (SELECT COUNT(*) FROM trechos t WHERE t.fonte_id = f.id) AS n
-      FROM fontes f WHERE f.projeto = ? ORDER BY f.id`, [prefixo]);
+      FROM fontes f WHERE f.projeto = ? AND f.tipo <> 'estudo' ORDER BY f.id`, [prefixo]);
   if (!linhas.length) return { error: true, message: t('Índice não encontrado para \'{projeto}\'. Indexe a base primeiro.', { projeto }) };
   const agregados = new Map();
   for (const l of linhas) {
@@ -617,9 +617,14 @@ export function revisarCard(raiz, corpo, { hoje } = {}) {
   if (typeof q !== 'number' || !Number.isInteger(q) || q < 0 || q > 5) throw new ErroValidacao(t('qualidade deve ser um inteiro de 0 a 5.'));
   const prefixo = prefixoProjeto(projetoNome);
   if (!prefixo) return { error: true, message: t('Projeto não especificado.') };
+  const dir = dirProjeto(raiz, prefixo);
+  if (!dentroDe(caminhos(raiz).neural, dir) || !fs.existsSync(dir)) {
+    return { error: true, message: t('Projeto \'{nome}\' não encontrado. Use um projeto que já existe no Tusab.', { nome: projetoNome }) };
+  }
   const progresso = lerProgresso(raiz, prefixo);
-  const novo = aplicarSm2(progresso[cardId] || {}, q, hoje);
-  progresso[cardId] = novo;
+  const novo = aplicarSm2(Object.hasOwn(progresso, cardId) ? progresso[cardId] : {}, q, hoje);
+  // defineProperty: um card_id como "__proto__" vira campo do arquivo, não o protótipo do objeto
+  Object.defineProperty(progresso, cardId, { value: novo, enumerable: true, writable: true, configurable: true });
   fs.mkdirSync(dirGestao(raiz, prefixo), { recursive: true });
   salvarJson(caminhoProgresso(raiz, prefixo), progresso, 2);
   return { ok: true, card_id: cardId, ...novo };
@@ -655,6 +660,20 @@ export function filaRevisao(raiz, projeto, { hoje = new Date() } = {}) {
     .filter((c) => !progresso[c.id] || !(String(progresso[c.id].proxima_revisao || '') > dia))
     .map((c) => ({ id: c.id, pergunta: c.pergunta, resposta: c.resposta, proxima_revisao: progresso[c.id]?.proxima_revisao ?? null }));
   return { hoje: dia, total: cards.length, cards };
+}
+
+/**
+ * Revisão misturada (30/11/2026): os cards vencidos de vários projetos, intercalados um de cada
+ * projeto por vez, para treinar a escolha entre temas (Rohrer & Taylor, 2007). Cada card leva o
+ * projeto, que a IA usa para registrar a nota. → { hoje, total, cards: [{id, pergunta, resposta, proxima_revisao, projeto}] }
+ */
+export function filaRevisaoMisturada(raiz, projetos, { hoje = new Date() } = {}) {
+  const filas = projetos.map((projeto) => filaRevisao(raiz, projeto, { hoje }).cards.map((c) => ({ ...c, projeto })));
+  const cards = [];
+  for (let i = 0; filas.some((f) => i < f.length); i++) {
+    for (const f of filas) if (i < f.length) cards.push(f[i]);
+  }
+  return { hoje: dataIso(hoje), total: cards.length, cards };
 }
 
 /** GET /agent/study/artefatos/{projeto} */

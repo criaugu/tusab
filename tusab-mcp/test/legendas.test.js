@@ -5,7 +5,10 @@ import {
 } from '../src/nucleo/legendas.js';
 import { extrairNomeCanal, sanitizarNome } from '../src/nucleo/caminhos.js';
 import { lerBlocosYoutube, montarConsultaFts, trechosDeTexto } from '../src/nucleo/indice.js';
-import { URL_CANAL, nomeBinario, normalizarLinkAvulso } from '../src/nucleo/ytdlp.js';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { URL_CANAL, escolherVtt, nomeBinario, normalizarLinkAvulso } from '../src/nucleo/ytdlp.js';
 
 function vtt(cues) {
   return ['WEBVTT', '', ...cues.flatMap(([s, t]) => [`00:${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}.000 --> 00:59:59.000`, t, ''])].join('\n');
@@ -75,4 +78,26 @@ test('leitor de TXT do desktop e consulta FTS segura', () => {
   assert.equal(montarConsultaFts('O que é "fotossíntese" OR NEAR(x)?'), '"fotossíntese" OR "near"');
   assert.equal(montarConsultaFts('de a o'), null);
   assert.equal(trechosDeTexto('a\n\nb').length, 1);
+});
+
+test('legenda: pt → en → es → idioma falado no vídeo (igual ao Tusab-Nav)', () => {
+  const casos = [
+    [['ko', 'en'], 'en', 'en'],
+    [['en-orig', 'pt-BR'], 'pt-BR', 'pt-BR'],
+    [['ko', 'ko-orig', 'ja'], 'ko', 'ko'],
+    [['ja', 'ko-orig'], 'ko-orig', 'ko'],
+    [['de', 'fr'], 'de', 'de'],
+    [['es', 'de'], 'es', 'es'],
+  ];
+  for (const [idiomas, arquivo, idioma] of casos) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tusab-vtt-'));
+    try {
+      for (const i of idiomas) fs.writeFileSync(path.join(dir, `temp_X.${i}.vtt`), 'WEBVTT');
+      fs.writeFileSync(path.join(dir, 'temp_Y.pt.vtt'), 'WEBVTT');
+      const r = escolherVtt(dir, 'temp_X');
+      assert.equal(path.basename(r.arquivo), `temp_X.${arquivo}.vtt`, idiomas.join(','));
+      assert.equal(r.idioma, idioma, idiomas.join(','));
+    } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+  }
+  assert.equal(escolherVtt(path.join(os.tmpdir(), 'nao-existe-tusab'), 'temp_X'), null);
 });

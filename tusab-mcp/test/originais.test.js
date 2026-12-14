@@ -130,6 +130,15 @@ test('tusab_ler_original pela IA: imagem volta como imagem; PDF por páginas; fo
     assert.equal(imagem.mimeType, 'image/png');
     assert.equal(Buffer.from(imagem.data, 'base64').length, PNG.length);
 
+    // Achado de 04/12/2026: página 0, além do fim ou intervalo invertido era respondido como "PDF digitalizado,
+    // peça para anexar", e a IA pedia ao usuário um arquivo que estava bom.
+    for (const paginas of ['0', '9', '3-2']) {
+      const r = await cliente.callTool({ name: 'tusab_ler_original', arguments: { fonte_id: pdfId, paginas } });
+      assert.equal(r.isError, true, `${paginas}: ${texto(r)}`);
+      assert.ok(!/digitalizad/.test(texto(r)), `${paginas}: ${texto(r)}`);
+    }
+    assert.match(texto(await cliente.callTool({ name: 'tusab_ler_original', arguments: { fonte_id: pdfId, paginas: '9' } })), /tem 3 página/);
+
     const inexistente = await cliente.callTool({ name: 'tusab_ler_original', arguments: { fonte_id: 9999 } });
     assert.equal(inexistente.isError, true);
   } finally {

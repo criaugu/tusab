@@ -21,7 +21,7 @@ Pedidos da IA e da tela passam pelo mesmo motor: o que a IA pede aparece na tela
 1. **Endereço:** canal nos formatos `youtube.com/@nome`, `youtube.com/channel/ID` ou `youtube.com/c/nome` (validados por expressão regular antes de ir ao yt-dlp). Pela ferramenta MCP, também link de playlist ou de vídeo avulso; sufixos como `/videos` ou `/shorts` são removidos do link do canal.
 2. **Mapeamento por aba:** Vídeos, Shorts, Ao vivo, Podcasts, Cursos e Playlists; cada aba pode ser incluída ou excluída na tela.
 3. **Recortes opcionais:** playlists específicas e intervalo de datas de publicação. Com filtro de data ativo, vídeos sem data conhecida ficam de fora. O filtro usado aparece no log, no Relatório e na Visão Geral.
-4. **Legendas:** duas passagens de idioma, primeiro `pt,pt-BR` e, só se não vier nenhuma legenda, `en,es`; legendas traduzidas automaticamente são ignoradas. Metadados, capítulos e legenda vêm numa **única chamada** ao yt-dlp por vídeo (menos chamadas, menos risco de bloqueio por excesso de pedidos), com pausa de 1 s entre pedidos (`--sleep-requests 1`).
+4. **Legendas:** primeiro `pt,pt-BR`; só se não vier nenhuma, `en,es`; e, como último recurso, as legendas que o vídeo tiver, ficando com a do idioma falado no vídeo (por exemplo, uma palestra só com legenda em coreano). Legendas traduzidas automaticamente são ignoradas. Metadados, capítulos e legenda vêm numa **única chamada** ao yt-dlp por vídeo (menos chamadas, menos risco de bloqueio por excesso de pedidos), com pausa de 1 s entre pedidos (`--sleep-requests 1`).
 5. **Gravação:** o texto vai para `neural/{projeto}/youtube/{canal}/{canal}_Parte_N.txt`, o status de cada vídeo para `neural/{projeto}/management/{canal}_base.csv`, e o índice é atualizado.
 
 ## Divisão em trechos

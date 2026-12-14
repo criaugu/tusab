@@ -35,7 +35,11 @@
     },
     {
       "name": "tusab_adicionar_arquivo",
-      "description": "Adds a .txt or .md file to the project texts."
+      "description": "Adds a file from the computer to the project (text, PDF, Word, Excel, image or audio)."
+    },
+    {
+      "name": "tusab_adicionar_pagina",
+      "description": "Adds the text of a public web page to the project."
     },
     {
       "name": "tusab_fontes_publicas",
@@ -48,6 +52,14 @@
     {
       "name": "tusab_salvar_estudo",
       "description": "Saves flashcards, sticky notes or a summary created by the AI, to review in other conversations."
+    },
+    {
+      "name": "tusab_salvar_nota",
+      "description": "Saves what the user thinks (conclusion, decision, lesson, idea, question or concept) as a Markdown note on this computer."
+    },
+    {
+      "name": "tusab_mapa",
+      "description": "Concept map built from the user's notes: the user's definition, linked notes and what the sources say."
     },
     {
       "name": "tusab_revisao_hoje",

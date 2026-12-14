@@ -13,7 +13,6 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { t } from './idioma.js';
 
 export function pastaRepositorio() {
   const env = process.env.TUSAB_REPOSITORIO;
@@ -49,13 +48,6 @@ export function sanitizarNome(nome, padrao = 'Canal') {
   if (!nome) return padrao;
   const limpo = String(nome).replace(/[<>:"/\\|?*\s]/g, '_').replace(/^[_.]+|_+$/g, '');
   return limpo || padrao;
-}
-
-/** Mesmo que sanitizarNome, mas recusa nome vazio (projeto escolhido pelo usuário). */
-export function sanitizarProjeto(nome) {
-  const limpo = sanitizarNome(String(nome ?? '').trim().slice(0, 120), '');
-  if (!limpo) throw new Error(t('Informe um nome de projeto válido.'));
-  return limpo;
 }
 
 export function extrairNomeCanal(url) {
