@@ -32,7 +32,7 @@
     "pa11y-ci": "^5.0.0",
     "postcss": "^8.5.31",
     "tailwindcss": "^3.4.1",
-    "vite": "^8.3.4",
+    "vite": "^8.4.4",
     "wait-on": "^9.5.1"
   },
   "overrides": {
