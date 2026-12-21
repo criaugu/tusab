@@ -58,7 +58,7 @@
     "prepublishOnly": "node -e \"require('fs').statSync('interface/index.html')\""
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "fast-xml-parser": "5.12.1",
     "fflate": "0.8.4",
